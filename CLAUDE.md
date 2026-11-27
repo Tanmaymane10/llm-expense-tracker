@@ -1,25 +1,33 @@
 # CLAUDE.md
 
 Personal INR expense tracker "QORVIAN": Streamlit UI + Gemini function calling + SQLite,
-running on an Oracle free VM. One user. Read this first; deeper history is in
-`docs/PLAN.md` and `docs/plan-*.md` (both gitignored, local only; consult only when relevant).
+running on an Oracle free VM behind Caddy (`https://aienabledexpensetracker.duckdns.org`).
+One user. Read this first; deeper history is in `docs/PLAN.md` and `docs/plan-*.md` (both
+gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-cards-quickadd-pwa.md`.
 
 ## Layout
 - `core.py`: DB schema/migrations (`init_db`), validators, tools (`add_expenses`,
   `register_card`, `manage_subscription`, `get_status`, ...), card cycles, `chat_turn`.
 - `app.py`: Streamlit views (Home, Analytics, Plan, Chat) and all CSS (`THEME_CSS`).
 - `ui.py`: pure HTML builders for Home/Analytics cards. Escape every data value with `e()`.
+  Also the PIN screen: `pin_head`/`pin_error`/`pin_footer`, `PIN_CSS` (scoped to the
+  `pin_gate` container, art as SVG data URIs) and `PIN_KEYPAD_JS`; `auth.py` renders them only
+  on the PIN screen, so none of it ships after login. Mockups: `docs/design/login-*.dc.html`.
 - `analytics.py`, `api.py` (FastAPI), `auth.py` (6-digit PIN gate, fails closed),
   `backup.py` (rclone crypt to Google Drive), `weekly_digest.py` (Telegram), `eval.py`.
 - `deploy/`: systemd units for backup (nightly 02:30 IST) and digest (Sun 23:00 IST).
+- `pwa/`: manifest and icons for "install as app"; Caddy serves them at `/pwa/` from
+  `/var/www/qorvian-pwa` (README "Install on your phone"). No local route, so they 404 locally.
 - `tests/`: pytest, temp DBs per test; `test_app_smoke.py` drives Streamlit via AppTest.
 
 ## Commands (Windows laptop, Git Bash)
 - Lint: `.venv/Scripts/ruff check .` (line length 100). Tests: `.venv/Scripts/python -m pytest -q`
   (~365 tests, ~2 min). CI runs `uv run ruff check .` and `uv run pytest`.
 - Demo app: `EXPENSE_DB=<scratch copy>.db streamlit run app.py`. Never point it at the real
-  `expenses.db`: `init_db` migrates whatever DB it opens. The PIN gate blocks headless
-  screenshots; render `ui.*` HTML to a file and screenshot that with headless Chrome.
+  `expenses.db`: `init_db` migrates whatever DB it opens. For a real browser check, run with
+  `APP_PIN=123456 GEMINI_API_KEY=` on a scratch DB and drive headless Chrome over CDP
+  (`websockets` is in the venv; `--virtual-time-budget` screenshots come out blank because
+  Streamlit renders over a websocket). Or render `ui.*` HTML to a file and screenshot that.
 
 ## Working rules (from the user)
 - Run ruff + full pytest before every commit. Commit locally; push and deploy only when asked.
@@ -27,6 +35,22 @@ running on an Oracle free VM. One user. Read this first; deeper history is in
 - Back up the DB before any schema change or deploy. Never edit live data unless asked;
   read-only queries (`file:...?mode=ro`) are fine.
 - Migrations are additive only (`CREATE TABLE IF NOT EXISTS`, `_add_column`); never drop rows.
+
+## Streamlit 1.67 notes
+- `components.v1.html` is deprecated; use `st.html(..., unsafe_allow_javascript=True)` (not
+  iframed, runs in the top-level page). `PWA_HEAD` in `app.py` does this before `require_pin()`
+  to add manifest/icon/meta tags to `<head>`; a CSS `:has()` rule hides the script-only element
+  so it adds no flex gap. `test_home_escapes_data_in_html` skips that one trusted script.
+- `number_input` renders `<input type="number">` with no `inputmode` (no API for it).
+  Quick add uses `value=None, placeholder="0", format="%g"` for "+" / "+ Other"; chips prefill
+  the last-used amount; an empty amount blocks Save with "Enter an amount".
+- `st.html` sanitizes with DOMPurify's html profile: inline `<svg>` is stripped. Use
+  `<img src="data:image/svg+xml,...">` (see `ui._icon`) or a CSS background. A style-only
+  `st.html` goes to the event container and takes no layout space.
+- `text_input` is react-aria markup now: root `[data-testid="stTextInputRootElement"]`, field
+  `[data-testid="stTextInputField"]`. `[data-baseweb="input"]` selectors match nothing.
+- Streamlit's file watcher did not always pick up `ui.py` edits in a running demo app;
+  restart it before a browser check.
 
 ## Deploy (only when the user says go)
 `ssh expense` (app dir `/home/ubuntu/app`, service `app`, port 8501 on localhost):
@@ -53,12 +77,17 @@ running on an Oracle free VM. One user. Read this first; deeper history is in
   date>", bar = X + Y vs limit. No Mark-paid button on Home (removed on purpose).
 
 ## Current state (2026-11-27)
-- `main` at `a8d71d0`, pushed and deployed. Recent work: card statement/unbilled display,
-  `card_payments` table, month-end pay-by, Plan cycle preview (commits `78890bb`, `31ee4fc`,
-  `a8d71d0`). Before that: Phase 3 redesign, bottom nav fixes (`3350384`).
-- Live DB after deploy: 78 expenses, integrity ok, `card_payments` created (empty).
-  Backups: Drive `expenses-2026-11-27.db.gz`; VM `expenses-pre-card-payments.db` and
-  `expenses-pre-phase3.db`.
+- `main` at `5730146`, pushed and deployed (server on `5730146`). Latest: login redesign,
+  a centered glass PIN card over the light-streak art, red "Wrong PIN. N tries left." line,
+  digit keypad on phones (`e3761dc`), heading in #E2FF8F (`5730146`). PIN logic unchanged.
+- Phase 4 shipped before that: card statement/unbilled display + `card_payments` + month-end
+  pay-by (`78890bb`, `31ee4fc`, `a8d71d0`), quick-add empty amount (`475e494`), install as
+  app (`cc8d1e7`, `cf0aac8`).
+- Live DB: 78 expenses, integrity ok, `card_payments` exists (empty). Backups: Drive
+  `expenses-2026-11-27.db.gz` (replaced on each same-day run); VM
+  `expenses-pre-card-payments.db` and `expenses-pre-phase3.db`.
+- All `/pwa/` files return 200 over HTTPS and match the repo; the manifest is served with no
+  Content-Type (fix in Caddy only if install isn't offered).
 - `systemctl daemon-reload` done; all units clean.
 
 ## Open items
@@ -67,5 +96,10 @@ running on an Oracle free VM. One user. Read this first; deeper history is in
   day stored: 2, 2, 11, 2). SBI and Slice were marked paid through October, so November
   statements may show unpaid after the change.
 - Deferred: Home card sort puts cards without dates above quiet (paid, no spend) cards.
-- Not yet checked on a real phone: the new card rows and the Plan cycle preview.
+- Not yet checked on a real phone: card rows, Plan cycle preview, quick-add amount and
+  keyboard (iPhone shows the numbers-and-symbols keyboard, not the digit pad), install as app,
+  the new login screen (digit keypad, glass blur in iOS Safari). Live login was checked in
+  headless Chrome only (centered, art, heading color); wrong PIN / unlock not tried live.
+- `THEME_CSS` still styles inputs via `[data-baseweb="input"]`, which no longer matches in
+  1.67, so the input "wells" rule is likely dead app-wide. Not fixed yet.
 - Older open items (eval runs, subscriptions to enter, cleanup) are listed in `docs/PLAN.md`.
