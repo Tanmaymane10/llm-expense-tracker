@@ -51,7 +51,7 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
   `[data-testid="stTextInputField"]`. `[data-baseweb="input"]` selectors match nothing.
   THEME_CSS "wells" target the 1.67 roots (`stNumberInputContainer`, `stDateInputField`,
   `stTimeInputTimeDisplay`, `stSelectbox [role=group]`, ...) inside `:where()`, so the PIN
-  screen's own rules still win.
+  screen's own `!important` rules win (its focus ring comes from THEME_CSS, same values).
 - Streamlit's file watcher did not always pick up `ui.py` edits in a running demo app;
   restart it before a browser check.
 

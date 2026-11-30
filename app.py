@@ -203,7 +203,6 @@ button:focus-visible { outline: 2px solid var(--accent) !important; outline-offs
 }
 :where([data-testid="stDateInputField"], [data-testid="stTimeInputTimeDisplay"])
   [data-placeholder="true"] { color: var(--muted) !important; }
-:where(input, textarea, [role="spinbutton"]):focus { outline: none; }
 :where([data-testid="stDateInputField"], [data-testid="stTimeInputTimeDisplay"])
   [role="spinbutton"]:focus { color: var(--on-accent) !important; }  /* on the lime highlight */
 /* +/- : Streamlit's hover is a lime block with a white icon; keep it a soft tint instead */
