@@ -11,6 +11,7 @@ import streamlit as st
 
 import analytics as an
 import core
+import passkey
 import ui
 from auth import require_pin
 from core import (
@@ -385,13 +386,19 @@ button[data-variant="pills"][aria-pressed="true"] * { color: inherit !important;
   background: transparent !important; color: var(--accent) !important;
 }
 .st-key-add_card button * { color: inherit !important; }
+.st-key-plan_security {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+  padding: 16px;
+}
+[class*="st-key-passkey_"] { flex-wrap: nowrap !important; }
+[class*="st-key-passkey_"] > :first-child { flex: 1 1 0; min-width: 0; }
 .st-key-plan_addcard {
   background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
   padding: 16px;
 }
 /* full-width saves: taller, 16px corners like the inputs */
 :is(.st-key-plan_d2d, .st-key-save_budgets, .st-key-plan_subs, .st-key-plan_subadd,
-    .st-key-plan_cards, .st-key-plan_addcard, .st-key-plan_income)
+    .st-key-plan_cards, .st-key-plan_addcard, .st-key-plan_income, .st-key-plan_security)
   :is([data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"]) {
   min-height: 50px; border-radius: 16px;
 }
@@ -823,6 +830,51 @@ def render_cards(today: date):
                     _after_write(msg)
 
 
+def render_security():
+    """Fingerprint unlock (passkey.py): set up one device, or remove it after a confirm."""
+    st.html(ui.section_head("Security"))
+    creds = passkey.list_credentials()
+    with st.container(key="plan_security"):
+        st.html(ui.security_head(bool(creds)))
+        for c in creds:
+            with st.container(horizontal=True, vertical_alignment="center",
+                              key=f"passkey_{c['id']}"):
+                st.html(ui.passkey_row(c))
+                if st.button("Remove", key=f"pkremove_{c['id']}"):
+                    st.session_state.confirm_passkey = c["id"]
+            if st.session_state.get("confirm_passkey") == c["id"]:
+                st.warning(f"Remove fingerprint unlock for {c['label']}? "
+                           "You can set it up again; the PIN still works.")
+                yes, no = st.columns(2)
+                if yes.button("Yes, remove", type="primary", key=f"pkyes_{c['id']}"):
+                    del st.session_state.confirm_passkey
+                    passkey.remove_credential(c["id"])
+                    _after_write("Fingerprint unlock removed.")
+                if no.button("Cancel", key=f"pkno_{c['id']}"):
+                    del st.session_state.confirm_passkey
+                    st.rerun()
+        if creds:
+            return
+        label = st.text_input("Device name", value="This phone", max_chars=passkey.MAX_LABEL,
+                              key="passkey_label")
+        res = passkey.widget("create", passkey.registration_options(st.session_state),
+                             "Set up", "primary", key="fp_setup")
+        if not res:
+            return
+        if res.get("refresh"):
+            passkey.refresh(st.session_state, "register", res["refresh"])
+            st.rerun()
+        if isinstance(res.get("credential"), dict):
+            try:
+                saved = passkey.finish_registration(st.session_state, res["credential"], label)
+            except passkey.PasskeyError:
+                st.error("Fingerprint unlock could not be set up. Try again.")
+            else:
+                _after_write(f"Fingerprint unlock is on for {saved}.")
+        elif res.get("error") == "failed":  # "cancelled" stays quiet
+            st.caption("This browser could not set up fingerprint unlock.")
+
+
 def render_income():
     st.html(ui.section_head("Income"))
     st.caption("Salary, freelance or other money received. Refunds and cashback are not income.")
@@ -880,6 +932,7 @@ def render_plan():
     render_budgets(commit, today)
     render_subscriptions(subs, commit, today)
     render_cards(today)
+    render_security()
     render_income()
 
 

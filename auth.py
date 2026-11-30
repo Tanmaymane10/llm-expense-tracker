@@ -5,6 +5,7 @@ import time
 
 import streamlit as st
 
+import passkey
 import ui
 
 MAX_FAILS = 5
@@ -15,6 +16,28 @@ LOCK_SECONDS = 15 * 60
 def _attempts() -> dict:
     """Shared by every browser session, so opening new tabs does not reset the counter."""
     return {"fails": 0, "locked_until": 0.0}
+
+
+def fingerprint_unlock(result: dict, session=None) -> bool:
+    """Unlock from the fingerprint element's result. A failed, cancelled or stale attempt is
+    not a wrong PIN try: it changes nothing and the PIN form stays. Never while locked out."""
+    session = st.session_state if session is None else session
+    state = _attempts()
+    if time.time() < state["locked_until"]:
+        passkey.drop_challenge(session, "login")
+        return False
+    if result.get("refresh"):  # the challenge ran out: the next render brings a new one
+        passkey.refresh(session, "login", result["refresh"])
+        return False
+    if not isinstance(result.get("credential"), dict):  # cancelled / not supported
+        return False
+    try:
+        passkey.finish_authentication(session, result["credential"])
+    except passkey.PasskeyError:
+        return False
+    state["fails"] = 0  # as after a right PIN
+    session["authed"] = True
+    return True
 
 
 def require_pin() -> None:
@@ -43,6 +66,12 @@ def require_pin() -> None:
             submitted = st.form_submit_button("Unlock", type="primary", width="stretch",
                                               icon=":material/arrow_forward:",
                                               icon_position="right")
+        # Only with a registered device: otherwise the card is exactly the PIN card.
+        if passkey.has_credentials():
+            fp = passkey.widget("get", passkey.authentication_options(st.session_state),
+                                "Use fingerprint", "outline", key="fp_login", auto=True)
+            if fp and (fingerprint_unlock(fp) or fp.get("refresh")):
+                st.rerun()  # unlocked, or the element needs the new challenge now
         st.html(ui.pin_footer())
     st.html(ui.PIN_KEYPAD_JS, unsafe_allow_javascript=True)
 

@@ -264,6 +264,12 @@ def init_db():
                      "card_id INTEGER NOT NULL REFERENCES credit_cards(id), "
                      "cycle_start TEXT NOT NULL, cycle_end TEXT NOT NULL, "
                      "amount REAL NOT NULL, paid_on TEXT NOT NULL, UNIQUE (card_id, cycle_end))")
+        # Fingerprint unlock (passkey.py): one row per registered device
+        conn.execute("CREATE TABLE IF NOT EXISTS passkeys ("
+                     "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                     "credential_id BLOB NOT NULL UNIQUE, public_key BLOB NOT NULL, "
+                     "sign_count INTEGER NOT NULL DEFAULT 0, label TEXT NOT NULL, "
+                     "created_at TEXT NOT NULL)")
         # One posting per rule per date. NULLs are distinct, so manual expenses are unaffected.
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_expenses_recurring "
                      "ON expenses(recurring_id, spent_at)")

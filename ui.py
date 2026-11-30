@@ -4,7 +4,7 @@ SECURITY: every value that comes from data (item, card name, category, payment l
 goes through e() before it is put in HTML. Item names come from the user and from the model.
 """
 import html
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from urllib.parse import quote
 
 from core import inr, payment_label
@@ -725,3 +725,24 @@ def form_head(title: str, note: str = "") -> str:
             f'gap:12px;{FONT}"><h3 style="margin:0;padding:0;font-size:16px !important">'
             f'{e(title)}</h3><span style="font-size:12px;color:{MUTED};text-align:right">'
             f'{e(note)}</span></div>')
+
+
+def security_head(on: bool) -> str:
+    note = ("Unlock with your fingerprint instead of the PIN." if not on else
+            "On for this device. The PIN still works.")
+    return (f'<div style="display:flex;flex-direction:column;gap:2px;{FONT}"><span style="'
+            'font-size:15px;font-weight:600">Fingerprint unlock</span><span style="'
+            f'font-size:12px;color:{MUTED}">{note}</span></div>')
+
+
+def passkey_row(c: dict) -> str:
+    """A registered device: its label (user text, escaped) and when it was added."""
+    try:
+        added = datetime.fromisoformat(c["created_at"])
+        when = f"Added {added.day} {added:%b %Y}"
+    except (TypeError, ValueError):
+        when = ""
+    return (f'<div style="display:flex;flex-direction:column;gap:2px;min-width:0;{FONT}">'
+            f'<span style="font-size:14px;font-weight:600;overflow-wrap:anywhere">'
+            f'{e(c["label"])}</span><span style="font-size:12px;color:{MUTED}">{e(when)}'
+            '</span></div>')
