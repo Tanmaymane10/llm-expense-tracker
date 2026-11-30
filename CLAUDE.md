@@ -107,13 +107,13 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
 - `main` at `d1dc4d7`, pushed and deployed (server on `d1dc4d7`). Latest: fingerprint unlock
   (`bf89052`, `d1dc4d7`). Deploy: webauthn 3.0.1 + cryptography 50.0.2 installed, the two
   `QORVIAN_` lines added to `.env` (old copy `.env.bak-pre-passkeys`), `init_db` run, service
-  active, live HTTPS login unchanged (no device registered yet).
+  active. The user registered the phone and fingerprint unlock works on it.
 - Before that: Plan redesign to `docs/design/plan.dc.html` (`1c414ac`): day-to-day card with
   3-zone bar, Total out + category budget rows (six first, rest behind "Show ..."), recurring
   and card rows that open their editors on tap, "+ Add card", income in pairs. Then input
   styling (`67030b3`, `43d02f0`), login redesign (`e3761dc`, `5730146`), Phase 4 (cards,
   quick add, install as app).
-- Live DB (2026-12-01): 86 expenses, integrity ok, `passkeys` table exists (empty).
+- Live DB (2026-12-01): 86 expenses, integrity ok, `passkeys` table holds the phone.
   Backups: Drive `expenses-2026-12-01.db.gz` (replaced on each same-day run); VM
   `expenses-pre-passkeys.db`, `expenses-pre-card-payments.db`, `expenses-pre-phase3.db`.
 - All `/pwa/` files return 200 over HTTPS; the manifest is served with no Content-Type (fix
@@ -134,10 +134,9 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
   highlight (a CSS fix could not be verified, so none shipped); a red error state was never
   triggered to observe; text area / multiselect checked on a scratch page only (app has none).
   "Press Enter to submit form" overlaps Plan number fields (pre-existing).
-- Fingerprint unlock: user to set it up in Plan → Security on the phone and test. Not yet
-  tried on a real sensor or in the installed PWA; whether Android Chrome allows the no-tap
-  auto prompt is unverified (the button works either way). The 60 s challenge refresh was
-  run end to end on login only, not on Plan setup. "Paid with: None" is not offered for a
-  recurring rule paid by UPI/cash/bank (update can only unlink a card).
+- Fingerprint unlock: confirmed by the user on the Android PWA (2026-12-01): setup, unlock,
+  the no-tap auto prompt on reopen, and a tap after the login sat open over a minute. The
+  60 s refresh on Plan setup was not tried. "Paid with: None" is not offered for a recurring
+  rule paid by UPI/cash/bank (update can only unlink a card).
 - Plan redesign not yet checked on a real phone.
 - Older open items (eval runs, subscriptions to enter, cleanup) are listed in `docs/PLAN.md`.
