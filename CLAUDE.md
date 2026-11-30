@@ -9,11 +9,21 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
 - `core.py`: DB schema/migrations (`init_db`), validators, tools (`add_expenses`,
   `register_card`, `manage_subscription`, `get_status`, ...), card cycles, `chat_turn`.
 - `app.py`: Streamlit views (Home, Analytics, Plan, Chat) and all CSS (`THEME_CSS`).
-- `ui.py`: pure HTML builders for Home/Analytics cards. Escape every data value with `e()`.
+- `ui.py`: pure HTML builders for Home/Analytics/Plan cards. Escape every data value with `e()`.
+  Plan helpers with tests: `committed()` (monthly equivalent of active recurring rules),
+  `due_label()`, `statement_text()` (bill day = `prev_end + 1`).
   Also the PIN screen: `pin_head`/`pin_error`/`pin_footer`, `PIN_CSS` (scoped to the
   `pin_gate` container, art as SVG data URIs) and `PIN_KEYPAD_JS`; `auth.py` renders them only
   on the PIN screen, so none of it ships after login. Mockups: `docs/design/login-*.dc.html`.
-- `analytics.py`, `api.py` (FastAPI), `auth.py` (6-digit PIN gate, fails closed),
+- `passkey.py`: fingerprint unlock (WebAuthn platform passkey, py_webauthn 3.0.1). Options with
+  a 32-byte challenge in `st.session_state`, reused while fresh, single use, 60 s; verifies
+  origin, RP ID, user verification and sign count. `passkeys` table. Browser side is the
+  `qorvian_fingerprint` Custom Components v2 element (`st.components.v2.component`, trigger
+  value `result`: `credential` / `error` / `refresh`). Env: `QORVIAN_RP_ID`, `QORVIAN_ORIGIN`
+  (defaults `localhost`, `http://localhost:8501`). Never log credentials or challenges.
+- `analytics.py`, `api.py` (FastAPI), `auth.py` (6-digit PIN gate, fails closed; with a
+  registered device also "Use fingerprint" + one auto prompt per page load, none during the
+  lockout; `fingerprint_unlock()` sets the same `authed` flag and never counts a PIN try),
   `backup.py` (rclone crypt to Google Drive), `weekly_digest.py` (Telegram), `eval.py`.
 - `deploy/`: systemd units for backup (nightly 02:30 IST) and digest (Sun 23:00 IST).
 - `pwa/`: manifest and icons for "install as app"; Caddy serves them at `/pwa/` from
@@ -22,7 +32,7 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
 
 ## Commands (Windows laptop, Git Bash)
 - Lint: `.venv/Scripts/ruff check .` (line length 100). Tests: `.venv/Scripts/python -m pytest -q`
-  (~365 tests, ~2 min). CI runs `uv run ruff check .` and `uv run pytest`.
+  (~385 tests, ~2 min). CI runs `uv run ruff check .` and `uv run pytest`.
 - Demo app: `EXPENSE_DB=<scratch copy>.db streamlit run app.py`. Never point it at the real
   `expenses.db`: `init_db` migrates whatever DB it opens. For a real browser check, run with
   `APP_PIN=123456 GEMINI_API_KEY=` on a scratch DB and drive headless Chrome over CDP
@@ -54,6 +64,17 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
   screen's own `!important` rules win (its focus ring comes from THEME_CSS, same values).
 - Streamlit's file watcher did not always pick up `ui.py` edits in a running demo app;
   restart it before a browser check.
+- A `number_input` created with a number can't be emptied (it puts the old value back). Plan
+  budget fields use `value=None` and seed the saved amount via `st.session_state.setdefault`
+  so "empty = no budget" works. Keys carry the saved value so chat edits show fresh.
+- Tappable rows (Plan recurring/cards): HTML row + a transparent `st.button` overlaid with
+  `position:absolute; inset:0` (`.stButton` needs `height:100%` too). Render the editor panel as
+  a sibling after the row container, never inside it, or the overlay swallows its taps.
+- AppTest shows a v2 component as `UnknownElement` with the component's key. WebAuthn can be
+  tested for real in headless Chrome: CDP `WebAuthn.enable` + `addVirtualAuthenticator`
+  (ctap2, internal, `hasUserVerification`), `setUserVerified` to simulate a failed finger.
+- Demo DB copies: use sqlite `backup()`, not `cp` (`demo.db` has a live `-wal`; a stale
+  `-wal` next to a copied file gets replayed).
 
 ## Deploy (only when the user says go)
 `ssh expense` (app dir `/home/ubuntu/app`, service `app`, port 8501 on localhost):
@@ -61,7 +82,10 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
    Same-day uploads share one name (`expenses-YYYY-MM-DD.db.gz`) and overwrite each other.
 2. For schema changes, also a named copy via Python's sqlite3 `backup()`, e.g.
    `expenses-pre-<change>.db`, then check its integrity and row count.
-3. `git pull --ff-only`; `pip install` only if requirements changed.
+3. `git pull --ff-only`; `.venv/bin/pip install -r requirements.txt` only if requirements
+   changed. Server `.env` (app dir, read by `load_dotenv`) holds `APP_PIN`, the Gemini and
+   Telegram keys and `QORVIAN_RP_ID=aienabledexpensetracker.duckdns.org`,
+   `QORVIAN_ORIGIN=https://aienabledexpensetracker.duckdns.org`.
 4. `sudo systemctl restart app`; check `is-active` and HTTP 200.
 5. `init_db` runs on the first browser session, not at startup. To apply a migration right
    away: `.venv/bin/python -c "import core; core.init_db()"` in the app dir (after backups).
@@ -79,24 +103,21 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
 - Home card row: "Statement due ₹X · pay by <date>" while unpaid, "Unbilled ₹Y since <bill
   date>", bar = X + Y vs limit. No Mark-paid button on Home (removed on purpose).
 
-## Current state (2026-11-30)
-- `main` at `43d02f0`, pushed and deployed (server on `43d02f0`). Latest: input styling
-  (`67030b3`, `43d02f0`): every text/number/date/time/select/chat input and the View all cell
-  editor use the PIN field's well (#0F1318, #2A323D border, 16px radius, muted placeholder,
-  lime border + soft ring on focus); number +/- hover is a soft lime tint. Checked locally in
-  headless Chrome at 390/1440; live check was the login page only (new CSS served, PIN unchanged).
-- Before that, login redesign: a centered glass PIN card over the light-streak art, red
-  "Wrong PIN. N tries left." line, digit keypad on phones (`e3761dc`), heading in #E2FF8F
-  (`5730146`). PIN logic unchanged.
-- Phase 4 shipped before that: card statement/unbilled display + `card_payments` + month-end
-  pay-by (`78890bb`, `31ee4fc`, `a8d71d0`), quick-add empty amount (`475e494`), install as
-  app (`cc8d1e7`, `cf0aac8`).
-- Live DB (as of 2026-11-27): 78 expenses, integrity ok, `card_payments` exists (empty).
-  Backups: Drive `expenses-2026-11-30.db.gz` (replaced on each same-day run); VM
-  `expenses-pre-card-payments.db` and `expenses-pre-phase3.db`.
-- All `/pwa/` files return 200 over HTTPS and match the repo; the manifest is served with no
-  Content-Type (fix in Caddy only if install isn't offered).
-- `systemctl daemon-reload` done; all units clean.
+## Current state (2026-12-01)
+- `main` at `d1dc4d7`, pushed and deployed (server on `d1dc4d7`). Latest: fingerprint unlock
+  (`bf89052`, `d1dc4d7`). Deploy: webauthn 3.0.1 + cryptography 50.0.2 installed, the two
+  `QORVIAN_` lines added to `.env` (old copy `.env.bak-pre-passkeys`), `init_db` run, service
+  active, live HTTPS login unchanged (no device registered yet).
+- Before that: Plan redesign to `docs/design/plan.dc.html` (`1c414ac`): day-to-day card with
+  3-zone bar, Total out + category budget rows (six first, rest behind "Show ..."), recurring
+  and card rows that open their editors on tap, "+ Add card", income in pairs. Then input
+  styling (`67030b3`, `43d02f0`), login redesign (`e3761dc`, `5730146`), Phase 4 (cards,
+  quick add, install as app).
+- Live DB (2026-12-01): 86 expenses, integrity ok, `passkeys` table exists (empty).
+  Backups: Drive `expenses-2026-12-01.db.gz` (replaced on each same-day run); VM
+  `expenses-pre-passkeys.db`, `expenses-pre-card-payments.db`, `expenses-pre-phase3.db`.
+- All `/pwa/` files return 200 over HTTPS; the manifest is served with no Content-Type (fix
+  in Caddy only if install isn't offered). All systemd units clean.
 
 ## Open items
 - User to set card cycle days in Plan → Cards: HDFC MoneyBack 13, Swiggy HDFC 13, Slice UPI 20,
@@ -113,4 +134,10 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
   highlight (a CSS fix could not be verified, so none shipped); a red error state was never
   triggered to observe; text area / multiselect checked on a scratch page only (app has none).
   "Press Enter to submit form" overlaps Plan number fields (pre-existing).
+- Fingerprint unlock: user to set it up in Plan → Security on the phone and test. Not yet
+  tried on a real sensor or in the installed PWA; whether Android Chrome allows the no-tap
+  auto prompt is unverified (the button works either way). The 60 s challenge refresh was
+  run end to end on login only, not on Plan setup. "Paid with: None" is not offered for a
+  recurring rule paid by UPI/cash/bank (update can only unlink a card).
+- Plan redesign not yet checked on a real phone.
 - Older open items (eval runs, subscriptions to enter, cleanup) are listed in `docs/PLAN.md`.
