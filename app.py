@@ -319,6 +319,82 @@ button[data-variant="pills"][aria-pressed="true"] {
 button[data-variant="pills"][aria-checked="true"] *,
 button[data-variant="pills"][aria-pressed="true"] * { color: inherit !important; }
 [class*="st-key-qa_amount"] input { font-size: 32px; font-weight: 700; }
+
+/* ---- Plan (docs/design/plan.dc.html) */
+.st-key-plan_d2d [data-testid="stForm"] {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 24px;
+  padding: 20px;
+}
+/* side by side fields: equal shares, never wider than the column */
+.st-key-d2d_inputs > div, [class*="_row1"] > div, [class*="_row2"] > div,
+[class*="st-key-cardrow1_"] > div { flex: 1 1 0; min-width: 0; }
+.st-key-d2d_inputs [data-testid="stNumberInputContainer"] { height: 56px; }
+.st-key-d2d_inputs [data-testid="stNumberInputContainer"]::before {
+  content: "₹"; align-self: center; padding-left: 14px; color: var(--muted); font-size: 18px;
+}
+.st-key-d2d_inputs input { font-size: 24px; font-weight: 700; padding-left: 4px; }
+/* compact ₹ fields (budgets, day-to-day): typed, no +/- */
+:is(.st-key-d2d_inputs, .st-key-plan_total, .st-key-plan_budgets)
+  :is([data-testid="stNumberInputStepUp"], [data-testid="stNumberInputStepDown"]) {
+  display: none;
+}
+:is(.st-key-plan_total, .st-key-plan_budgets) input {
+  text-align: right; font-weight: 600; padding-right: 12px;
+}
+.st-key-plan_total {
+  background: linear-gradient(135deg, rgba(200,242,90,0.12), var(--surface) 60%);
+  border: 1px solid rgba(200,242,90,0.28); border-radius: 20px; padding: 16px;
+}
+/* list cards: rows split by hairlines, like the Home recent list */
+:is(.st-key-plan_budgets, .st-key-plan_subs, .st-key-plan_cards) {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+  padding: 4px 16px;
+}
+[class*="st-key-budrow_"] { padding: 12px 0; border-bottom: 1px solid var(--border); }
+[class*="st-key-subrow_"], [class*="st-key-cardplan_"],
+[class*="st-key-subpanel_"], [class*="st-key-cardpanel_"] {
+  border-bottom: 1px solid var(--border);
+}
+:is(.st-key-plan_subs, .st-key-plan_cards) > :last-child,
+:is(.st-key-plan_subs, .st-key-plan_cards) > :last-child > * { border-bottom: 0; }
+[class*="st-key-subpanel_"], [class*="st-key-cardpanel_"] { padding: 4px 0 18px; }
+/* text + ₹ field stay on one line: the text shrinks, the field keeps its 104px */
+[class*="st-key-budrow_"], .st-key-plan_total_row { flex-wrap: nowrap !important; }
+:is([class*="st-key-budrow_"], .st-key-plan_total_row) > :first-child { flex: 1 1 0; min-width: 0; }
+.st-key-budgets_more_btn button {
+  background: transparent !important; border: 0 !important; color: var(--accent) !important;
+  font-weight: 500;
+}
+/* tappable rows: a transparent button covers the row (not the editor below it) */
+[class*="st-key-subrow_"], [class*="st-key-cardplan_"] { position: relative; gap: 0; }
+[class*="st-key-subedit_"], [class*="st-key-cardedit_"] {
+  position: absolute; inset: 0; width: auto !important;
+}
+:is([class*="st-key-subedit_"], [class*="st-key-cardedit_"]) :is(.stButton, button) {
+  width: 100%; height: 100%; opacity: 0; cursor: pointer;
+}
+:is([class*="st-key-subrow_"], [class*="st-key-cardplan_"]):has(button:focus-visible) {
+  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px;
+}
+.st-key-plan_subadd {
+  background: var(--surface); border: 1px solid rgba(200,242,90,0.35); border-radius: 20px;
+  padding: 18px 16px;
+}
+.st-key-add_card button {
+  min-height: 48px; border-radius: 16px; border: 1px dashed var(--accent) !important;
+  background: transparent !important; color: var(--accent) !important;
+}
+.st-key-add_card button * { color: inherit !important; }
+.st-key-plan_addcard {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+  padding: 16px;
+}
+/* full-width saves: taller, 16px corners like the inputs */
+:is(.st-key-plan_d2d, .st-key-save_budgets, .st-key-plan_subs, .st-key-plan_subadd,
+    .st-key-plan_cards, .st-key-plan_addcard, .st-key-plan_income)
+  :is([data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"]) {
+  min-height: 50px; border-radius: 16px;
+}
 @media (max-width: 640px) {
   [data-testid="stDialog"] { align-items: flex-end !important; padding: 0 !important; }
   [data-testid="stDialog"] > div { width: 100% !important; max-width: 100% !important; }
@@ -442,7 +518,7 @@ _READS = {
     "savings": savings, "list_cards": list_cards, "recent": _recent_rows,
     "local_saves": an.local_saves, "quick_items": core.quick_items,
     "payment_options": core.payment_options, "month_figures": core.month_figures,
-    "d2d_limits": core.get_d2d_limits,
+    "month_spend": core.month_spend,
 }
 
 
@@ -495,69 +571,158 @@ def _mark_paid_controls(c: dict):
         _after_write(f"{name}: bill marked unpaid again.")
 
 
-def render_subscriptions():
-    st.subheader("Subscriptions")
-    st.caption("Each payment is logged automatically on its due date. You can also say "
-               "\"netflix 649 every month on the 5th\" on Home.")
-    today = date.today()
-    subs = read("subscription_status", today)
-    if subs:
-        # a display string: a date column filled with "" for paused rules breaks Arrow
-        rows = [{**r, "next_due": f"{r['next_due'].day} {r['next_due']:%b %Y}"
-                 if r["next_due"] else ""} for r in subs]
-        st.dataframe(
-            _money(pd.DataFrame(rows)[["item", "amount_inr", "schedule", "next_due", "monthly",
-                                       "card_name", "status"]].fillna(""),
-                   "amount_inr", "monthly"),
-            hide_index=True, width="stretch",
-            column_config={
-                "item": "Item", "schedule": "Renews", "next_due": "Next due",
-                "card_name": "Card", "status": "Status",
-                "amount_inr": "Amount (₹)", "monthly": "Per month (₹)",
-            })
-    names = [r["item"] for r in subs]
-    pick = st.selectbox("Add or update", ["New subscription"] + names)
-    cur = next((r for r in subs if r["item"] == pick), None)
-    with st.form("sub_form"):
-        c1, c2, c3 = st.columns(3)
-        item = c1.text_input("Item", value=pick if cur else "", disabled=bool(cur), max_chars=80)
-        amount = c2.number_input("Amount (₹)", 0.0, float(MAX_AMOUNT_INR), step=100.0,
-                                 value=float(cur["amount_inr"]) if cur else 0.0, format="%.0f")
-        category = c3.selectbox("Category", CATEGORIES, index=CATEGORIES.index(
-            cur["category"] if cur else "entertainment"))
-        c1, c2, c3, c4 = st.columns(4)
-        freq = c1.selectbox("Frequency", FREQUENCIES,
-                            index=FREQUENCIES.index(cur["frequency"]) if cur else 0)
-        day = c2.number_input("Day of month (monthly)", 1, 31, step=1,
-                              value=(cur and cur["day"]) or today.day)
-        start = c3.date_input("A payment date (yearly/weekly)",
-                              value=date.fromisoformat(cur["start_date"]) if cur else today)
-        has_card = bool(cur and cur["card_name"])
-        cards = ["(remove card)" if has_card else "(none)"] + read("list_cards")
-        card = c4.selectbox("Card", cards,
-                            index=cards.index(cur["card_name"]) if has_card else 0)
-        if st.form_submit_button("Save subscription"):
-            try:
-                _after_write(manage_subscription(
-                    "update" if cur else "add", pick if cur else item, amount_inr=amount,
-                    category=category, frequency=freq,
-                    day=day if freq == "monthly" else None,
-                    start_date=start.isoformat() if freq != "monthly" else None,
-                    card_name=None if card.startswith("(") else card,
-                    remove_card=card == "(remove card)"))
-            except ValueError as e:
-                st.error(str(e))
-    if not subs:
-        return
+FIRST_BUDGETS = ["food", "groceries", "transport", "shopping", "entertainment", "health"]
 
-    target = st.selectbox("Pause, resume or cancel", names)
-    rule = next(r for r in subs if r["item"] == target)
-    b1, b2 = st.columns(2)
-    if b1.button("Pause" if rule["status"] == "active" else "Resume"):
-        _after_write(manage_subscription("pause" if rule["status"] == "active" else "resume",
-                                         target))
-    if b2.button("Cancel subscription"):
-        st.session_state.confirm_cancel = target
+
+def _toggle(key: str, value):
+    """Open `value` in the `key` panel, or close it when it is already open. Each open gets
+    fresh widget keys (`<key>_v`), so the panel shows the saved values, not stale edits."""
+    opening = st.session_state.get(key) != value
+    st.session_state[key] = value if opening else None
+    if opening:
+        st.session_state[f"{key}_v"] = st.session_state.get(f"{key}_v", 0) + 1
+
+
+def render_d2d_settings(fig: dict):
+    with st.container(key="plan_d2d"):
+        with st.form("d2d_form", border=False):
+            st.html(ui.d2d_head())
+            with st.container(horizontal=True, key="d2d_inputs"):
+                new_target = st.number_input("Target", 1.0, float(MAX_AMOUNT_INR), fig["target"],
+                                             step=500.0, format="%.0f")
+                new_limit = st.number_input("Limit", 1.0, float(MAX_AMOUNT_INR), fig["limit"],
+                                            step=500.0, format="%.0f")
+            st.html(ui.d2d_range(fig))
+            st.caption("Changing these also applies to past months.")
+            if st.form_submit_button("Save target and limit", type="primary", width="stretch"):
+                try:
+                    _after_write(core.set_d2d_limits(new_target, new_limit))
+                except ValueError as e:
+                    st.error(str(e))
+
+
+def _budget_input(category: str, budget, label: str):
+    """Compact ₹ field; empty or 0 = no budget. The key holds the saved value, so a budget
+    changed elsewhere (chat) shows fresh instead of the old widget state. Created with
+    value=None and seeded via session state: only then can a set budget be emptied (a widget
+    created with a number puts the old number back)."""
+    key = f"bud_{category}_{budget or 0:g}"
+    st.session_state.setdefault(key, budget or None)
+    return st.number_input(label, 0.0, float(MAX_AMOUNT_INR), value=None, step=500.0,
+                           format="%.0f", placeholder="Set", label_visibility="collapsed",
+                           key=key, width=104)
+
+
+def _toggle_more():
+    st.session_state.budgets_more = not st.session_state.get("budgets_more", False)
+
+
+def render_budgets(commit: float, today: date):
+    st.html(ui.section_head("Monthly budgets", "Empty = no budget"))
+    budgets = {r["category"]: r["budget"] for r in read("budget_status")}
+    spend = read("month_spend", today)
+    inputs = {}  # only the rows shown this run are compared on Save
+    with st.container(key="plan_total", gap="small"):
+        with st.container(horizontal=True, vertical_alignment="center", key="plan_total_row"):
+            st.html(ui.total_budget_head())
+            inputs["overall"] = _budget_input("overall", budgets.get("overall"),
+                                              core.budget_label("overall"))
+        st.html(ui.total_budget_foot(spend.get("overall", 0.0), budgets.get("overall"), commit))
+    more = st.session_state.get("budgets_more", False)
+    rest = [c for c in CATEGORIES if c not in FIRST_BUDGETS]
+    with st.container(key="plan_budgets", gap=None):
+        for cat in FIRST_BUDGETS + (rest if more else []):
+            with st.container(horizontal=True, vertical_alignment="center", key=f"budrow_{cat}"):
+                st.html(ui.budget_row(cat, spend.get(cat, 0.0), budgets.get(cat)))
+                inputs[cat] = _budget_input(cat, budgets.get(cat), f"{cat.capitalize()} budget")
+        st.button("Show fewer" if more else f"Show {', '.join(rest)}", key="budgets_more_btn",
+                  type="tertiary", width="stretch", on_click=_toggle_more)
+    if st.button("Save budgets", type="primary", width="stretch", key="save_budgets"):
+        changed = {c: v or 0.0 for c, v in inputs.items() if (v or 0.0) != budgets.get(c, 0.0)}
+        if not changed:
+            st.toast("No changes.")
+            return
+        try:
+            for cat, amount in changed.items():
+                set_budget(cat, float(amount))
+        except ValueError as e:
+            st.error(str(e))
+            return
+        _after_write(f"Saved {len(changed)} budget change(s).")
+
+
+def _sub_fields(cur, k: str) -> dict:
+    """The recurring form, one column on phones: item + amount, category, repeats, then the
+    day (or a date) + paid with. `cur` is the rule being edited, None to add."""
+    today = date.today()
+    opts = dict(read("payment_options"))
+    cur_label = cur and core.payment_label(cur["payment_method"], cur["card_name"])
+    if cur_label and cur_label not in opts:  # a method no expense uses yet: keep it
+        opts[cur_label] = (cur["payment_method"], cur["card_name"])
+    # "None" can only unlink a card: a UPI/cash method on a rule cannot be cleared
+    none_ok = not cur or bool(cur["card_name"]) or cur["payment_method"] in (None, "credit_card")
+    paid_opts = (["None"] if none_ok else []) + list(opts)
+    with st.container(horizontal=True, key=f"{k}_row1"):
+        item = st.text_input("Item", value=cur["item"] if cur else "", disabled=bool(cur),
+                             max_chars=80, placeholder="e.g. Netflix", key=f"{k}_item")
+        amount = st.number_input("Amount (₹)", 0.0, float(MAX_AMOUNT_INR),
+                                 value=float(cur["amount_inr"]) if cur else None, step=100.0,
+                                 format="%.0f", placeholder="₹ 0", key=f"{k}_amount")
+    category = st.pills("Category", CATEGORIES, required=True, key=f"{k}_cat",
+                        default=cur["category"] if cur else "entertainment")
+    freq = st.segmented_control("Repeats", FREQUENCIES, format_func=str.capitalize,
+                                default=cur["frequency"] if cur else "monthly", required=True,
+                                key=f"{k}_freq")
+    with st.container(horizontal=True, key=f"{k}_row2"):
+        if freq == "monthly":
+            when = st.number_input("On day", 1, 31, value=(cur and cur["day"]) or today.day,
+                                   step=1, key=f"{k}_day")
+        else:
+            when = st.date_input("Payment date", key=f"{k}_date",
+                                 value=date.fromisoformat(cur["start_date"]) if cur else today)
+        paid = st.selectbox("Paid with", paid_opts, key=f"{k}_paid",
+                            index=paid_opts.index(cur_label) if cur_label else 0)
+    return {"item": item, "amount": amount, "category": category, "freq": freq,
+            "when": when, "paid": paid, "opts": opts, "cur_label": cur_label}
+
+
+def _save_sub(cur, f: dict):
+    if f["amount"] is None:
+        st.error("Enter an amount")
+        return
+    monthly = f["freq"] == "monthly"
+    kw = {"amount_inr": f["amount"], "category": f["category"], "frequency": f["freq"],
+          "day": f["when"] if monthly else None,
+          "start_date": None if monthly else f["when"].isoformat()}
+    if f["paid"] == "None":
+        kw["remove_card"] = bool(cur and cur["card_name"])
+    elif not cur or f["paid"] != f["cur_label"]:  # unchanged: leave method and card alone
+        kw["payment_method"], kw["card_name"] = f["opts"][f["paid"]]
+    try:
+        msg = manage_subscription("update" if cur else "add", cur["item"] if cur else f["item"],
+                                  **kw)
+    except ValueError as e:
+        st.error(str(e))
+        return
+    if not cur:  # a fresh, empty add form
+        st.session_state.subadd_v = st.session_state.get("subadd_v", 0) + 1
+    _after_write(msg)
+
+
+def _sub_editor(rule: dict):
+    """The tapped row's editor: save changes, pause/resume, cancel with a confirm."""
+    target = rule["item"]
+    f = _sub_fields(rule, f"sub{rule['id']}_{st.session_state.get('edit_sub_v', 0)}")
+    if st.button("Save subscription", type="primary", width="stretch",
+                 key=f"savesub_{rule['id']}"):
+        _save_sub(rule, f)
+    with st.container(horizontal=True, key=f"subactions_{rule['id']}"):
+        if st.button("Pause" if rule["status"] == "active" else "Resume",
+                     key=f"pausesub_{rule['id']}"):
+            _after_write(manage_subscription(
+                "pause" if rule["status"] == "active" else "resume", target))
+        if st.button("Cancel subscription", key=f"cancelsub_{rule['id']}"):
+            st.session_state.confirm_cancel = target
     if st.session_state.get("confirm_cancel") == target:
         st.warning(f"Cancel {target}? No more payments are logged; past ones stay.")
         yes, no = st.columns(2)
@@ -569,106 +734,112 @@ def render_subscriptions():
             st.rerun()
 
 
-def render_d2d_settings():
-    st.subheader("Day-to-day target & limit")
-    st.caption("Changing these also applies to past months.")
-    target, limit = read("d2d_limits")
-    with st.form("d2d_form"):
-        with st.container(horizontal=True):
-            new_target = st.number_input("Target (₹)", 1.0, float(MAX_AMOUNT_INR), target,
-                                         step=500.0, format="%.0f")
-            new_limit = st.number_input("Limit (₹)", 1.0, float(MAX_AMOUNT_INR), limit,
-                                        step=500.0, format="%.0f")
-        if st.form_submit_button("Save target and limit"):
-            try:
-                _after_write(core.set_d2d_limits(new_target, new_limit))
-            except ValueError as e:
-                st.error(str(e))
+def render_subscriptions(subs: list, commit: float, today: date):
+    st.html(ui.section_head("Recurring", f"{inr(commit)} / month"))
+    if subs:
+        with st.container(key="plan_subs", gap=None):
+            for r in subs:
+                with st.container(key=f"subrow_{r['id']}"):
+                    st.html(ui.sub_row(r, today))
+                    st.button(f"Edit {r['item']}", key=f"subedit_{r['id']}", on_click=_toggle,
+                              args=("edit_sub", r["id"]))
+                if st.session_state.get("edit_sub") == r["id"]:  # outside the row's overlay
+                    with st.container(key=f"subpanel_{r['id']}"):
+                        _sub_editor(r)
+    with st.container(key="plan_subadd"):
+        st.html(ui.form_head("Add recurring", "Logged automatically on its day"))
+        f = _sub_fields(None, f"subadd_{st.session_state.get('subadd_v', 0)}")
+        if st.button("Add recurring", type="primary", width="stretch", key="add_sub"):
+            _save_sub(None, f)
+        st.caption("Or say \"netflix 649 every month on the 5th\" on Home.")
 
 
-def render_plan():
-    st.title("Plan")
-    render_d2d_settings()
-    st.subheader("Monthly budgets")
-    st.caption("Leave a row at 0 for no budget. The Total out budget covers everything, "
-               "investments included. You can also say \"food budget 6000\" on Home.")
-    current = {r["category"]: r["budget"] for r in read("budget_status")}
-    table = pd.DataFrame({"category": CATEGORIES + ["overall"]})
-    table["label"] = table["category"].map(core.budget_label)
-    table["budget"] = table["category"].map(current).fillna(0.0)
-    edited = st.data_editor(
-        table, hide_index=True, width="stretch", key="budgets_editor",
-        column_order=["label", "budget"],
-        column_config={
-            "label": st.column_config.TextColumn("Category", disabled=True),
-            "budget": st.column_config.NumberColumn("Monthly budget (₹)", min_value=0,
-                                                    max_value=MAX_AMOUNT_INR, step=500,
-                                                    format="%.0f"),
-        })
-    if st.button("Save budgets"):
-        changed = edited[edited["budget"].fillna(0) != table["budget"]]
-        for cat, amount in zip(changed["category"], changed["budget"].fillna(0), strict=True):
-            set_budget(cat, float(amount))
-        if len(changed):
-            _after_write(f"Saved {len(changed)} budget change(s).")
-        st.toast("No changes.")
-
-    render_subscriptions()
-
-    st.subheader("Cards")
-    st.caption("The billing cycle's last day and the due day drive the bill reminders. "
-               "Without a due day the bill is due on the last day of the month it is "
-               "generated in.")
-    cards = {c["card"]: c for c in read("card_status")}
-    name = st.selectbox("Card", list(cards))
-    if name:
-        c = cards[name]
-        k = c["id"]  # per-card keys, so values don't carry over when switching cards
-        c1, c2, c3 = st.columns(3)
-        sday = c1.number_input("Last day of billing cycle (1-31)", 1, 31,
-                               value=c["statement_day"], step=1, key=f"sday_{k}",
+def _card_editor(c: dict):
+    """Billing cycle, due day and limit of one card, with a live preview, then Mark paid."""
+    name, k = c["card"], c["id"]  # per-card keys, so values don't carry over between cards
+    with st.container(horizontal=True, key=f"cardrow1_{k}"):
+        sday = st.number_input("Last day of billing cycle", 1, 31, value=c["statement_day"],
+                               step=1, key=f"sday_{k}",
                                help="The last day whose spends are on a bill, e.g. 13 when the "
                                "bill is generated on the 14th. Days 29-31 fall on the month's "
                                "last day when shorter.")
-        dday = c2.number_input("Due day (1-31)", 1, 31, value=c["due_day"], step=1,
-                               key=f"dday_{k}", help="Leave empty to pay by month-end")
-        limit = c3.number_input("Credit limit (₹)", 1.0, float(MAX_AMOUNT_INR),
-                                value=c["limit"], step=5000.0, format="%.0f",
-                                key=f"limit_{k}", help="Total limit, not available limit")
-        month_end = st.checkbox("Pay by month-end (no due day)", value=c["due_day"] is None,
-                                key=f"monthend_{k}")
-        if sday:  # recomputed on every edit, so a wrong day shows before saving
-            cy = card_cycle(sday, None if month_end else dday, date.today())
-            nxt = cy["cur_end"] + timedelta(days=1)
-            st.caption(f"Last bill: {_short(cy['prev_start'])} – {_short(cy['prev_end'])}, "
-                       f"generated on {_short(cy['cur_start'])}, pay by "
-                       f"{_short(cy['due_date'])} · Current cycle {_short(cy['cur_start'])} – "
-                       f"{_short(cy['cur_end'])}, bill generated on {_short(nxt)}")
-            if sday > 28:
-                st.caption("In shorter months the cycle ends on the month's last day.")
-        if st.button("Save card", key=f"savecard_{k}"):
-            try:
-                _after_write(register_card(name, sday, 0 if month_end else dday, limit))
-            except ValueError as e:
-                st.error(str(e))
-        if c["paid"] is False:
-            st.caption(f"Closed cycle {_bill(c)} unpaid.")
-        _mark_paid_controls(c)
+        dday = st.number_input("Due day", 1, 31, value=c["due_day"], step=1, key=f"dday_{k}",
+                               help="Leave empty to pay by month-end")
+    limit = st.number_input("Credit limit (₹)", 1.0, float(MAX_AMOUNT_INR), value=c["limit"],
+                            step=5000.0, format="%.0f", key=f"limit_{k}",
+                            help="Total limit, not available limit")
+    month_end = st.checkbox("Pay by month-end (no due day)", value=c["due_day"] is None,
+                            key=f"monthend_{k}")
+    if sday:  # recomputed on every edit, so a wrong day shows before saving
+        cy = card_cycle(sday, None if month_end else dday, date.today())
+        nxt = cy["cur_end"] + timedelta(days=1)
+        st.caption(f"Last bill: {_short(cy['prev_start'])} – {_short(cy['prev_end'])}, "
+                   f"generated on {_short(cy['cur_start'])}, pay by "
+                   f"{_short(cy['due_date'])} · Current cycle {_short(cy['cur_start'])} – "
+                   f"{_short(cy['cur_end'])}, bill generated on {_short(nxt)}")
+        if sday > 28:
+            st.caption("In shorter months the cycle ends on the month's last day.")
+    if st.button("Save card", type="primary", width="stretch", key=f"savecard_{k}"):
+        try:
+            _after_write(register_card(name, sday, 0 if month_end else dday, limit))
+        except ValueError as e:
+            st.error(str(e))
+    if c["paid"] is False:
+        st.caption(f"Closed cycle {_bill(c)} unpaid.")
+    _mark_paid_controls(c)
 
-    st.subheader("Income")
+
+def render_cards(today: date):
+    cards = read("card_status", today)
+    pay_by_month_end = cards and all(c["statement_day"] and c["due_day"] is None for c in cards)
+    st.html(ui.section_head("Cards & billing",
+                            "You pay by month-end" if pay_by_month_end else ""))
+    st.caption("The billing cycle's last day and the due day drive the bill reminders. "
+               "Without a due day the bill is due on the last day of the month it is "
+               "generated in.")
+    if cards:
+        with st.container(key="plan_cards", gap=None):
+            for c in cards:
+                with st.container(key=f"cardplan_{c['id']}"):
+                    st.html(ui.card_plan_row(c))
+                    st.button(f"Edit {c['card']}", key=f"cardedit_{c['id']}", on_click=_toggle,
+                              args=("edit_card", c["id"]))
+                if st.session_state.get("edit_card") == c["id"]:
+                    with st.container(key=f"cardpanel_{c['id']}"):
+                        _card_editor(c)
+    st.button("+ Add card", key="add_card", width="stretch", on_click=_toggle,
+              args=("adding_card", True))
+    if st.session_state.get("adding_card"):
+        with st.container(key="plan_addcard"):
+            name = st.text_input("Card name", max_chars=40, placeholder="e.g. Amazon Pay ICICI",
+                                 key=f"newcard_{st.session_state.get('adding_card_v', 0)}")
+            if st.button("Add card", type="primary", width="stretch", key="save_new_card"):
+                try:
+                    msg = register_card(name)
+                except ValueError as e:
+                    st.error(str(e))
+                else:
+                    st.session_state.adding_card = None
+                    _after_write(msg)
+
+
+def render_income():
+    st.html(ui.section_head("Income"))
     st.caption("Salary, freelance or other money received. Refunds and cashback are not income.")
-    with st.form("income_form", clear_on_submit=True):
-        c1, c2, c3 = st.columns(3)
-        amount = c1.number_input("Amount (₹)", min_value=0.0, max_value=float(MAX_AMOUNT_INR),
-                                 step=1000.0, format="%.0f")
-        source = c2.selectbox("Source", INCOME_SOURCES)
-        received = c3.date_input("Received on", value=date.today(), max_value=date.today())
-        note = st.text_input("Note (optional)", max_chars=80)
-        if st.form_submit_button("Add income"):
-            try:
-                _after_write(add_income(amount, source, received.isoformat(), note, "plan tab"))
-            except ValueError as e:
-                st.error(str(e))
+    with st.container(key="plan_income"):
+        with st.form("income_form", clear_on_submit=True):
+            with st.container(horizontal=True, key="income_row1"):
+                amount = st.number_input("Amount (₹)", min_value=0.0, step=1000.0,
+                                         max_value=float(MAX_AMOUNT_INR), format="%.0f")
+                source = st.selectbox("Source", INCOME_SOURCES)
+            with st.container(horizontal=True, key="income_row2"):
+                received = st.date_input("Received on", value=date.today(), max_value=date.today())
+                note = st.text_input("Note (optional)", max_chars=80)
+            if st.form_submit_button("Add income", type="primary", width="stretch"):
+                try:
+                    _after_write(add_income(amount, source, received.isoformat(), note, "plan tab"))
+                except ValueError as e:
+                    st.error(str(e))
 
     rows = read("income").head(10)
     if rows.empty:
@@ -698,6 +869,18 @@ def render_plan():
         if no.button("Cancel"):
             del st.session_state.confirm_income
             st.rerun()
+
+
+def render_plan():
+    today = date.today()
+    subs = read("subscription_status", today)
+    commit = ui.committed(subs)
+    st.html(ui.plan_head(today))
+    render_d2d_settings(read("month_figures", today))
+    render_budgets(commit, today)
+    render_subscriptions(subs, commit, today)
+    render_cards(today)
+    render_income()
 
 
 UNDO_SECONDS = 120

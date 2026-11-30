@@ -1,5 +1,5 @@
 """ui.py builders: every value from data is escaped, and the Home rules for cards and days."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pandas as pd
 
@@ -94,3 +94,47 @@ def test_analytics_bars_and_payments_escape():
                                                          (date(2026, 11, 22), 1288))
     assert "▲ ₹1,180 vs same days in Oct" in ui.daily_head(6240, 5060, "same days in Oct",
                                                           date(2026, 11, 1), TODAY)
+
+
+def _rule(**over):
+    r = {"item": XSS, "amount_inr": 649.0, "category": "entertainment", "status": "active",
+         "schedule": "monthly on the 5th", "payment_method": "upi", "card_name": None,
+         "monthly": 649.0, "next_due": date(2026, 11, 27)}
+    return {**r, **over}
+
+
+def test_committed_counts_active_rules_monthly_and_rounds():
+    subs = [_rule(monthly=10000.0), _rule(monthly=100 * 52 / 12),  # weekly ₹100
+            _rule(monthly=1200 / 12), _rule(monthly=500.0, status="paused")]
+    assert ui.committed(subs) == 10533  # 10000 + 433.33 + 100, paused left out
+    assert ui.committed([]) == 0
+
+
+def test_due_label_today_tomorrow_days_then_date():
+    def text(days, status="active"):
+        return ui.due_label(TODAY + timedelta(days=days), TODAY, status)[0]
+    assert [text(0), text(1), text(2), text(7), text(8), text(19)] == [
+        "Today", "Tomorrow", "In 2 days", "In 7 days", "4 Dec", "15 Dec"]
+    assert ui.due_label(TODAY + timedelta(days=1), TODAY)[1] == ui.WARN_INK
+    assert text(3, "paused") == "Paused" and ui.due_label(None, TODAY)[0] == ""
+
+
+def test_statement_text_is_the_day_after_the_cycle_ends():
+    assert ui.statement_text({"statement_day": 13, "prev_end": date(2026, 11, 13)}) == \
+        "Statement on the 14th"
+    assert ui.statement_text({"statement_day": 31, "prev_end": date(2026, 11, 30)}) == \
+        "Statement on the 1st"  # 31 clamps to 30 Nov, so the bill is on 1 Dec
+    assert ui.statement_text({"statement_day": None, "prev_end": None}) == \
+        "No billing dates yet"
+
+
+def test_plan_rows_escape_data():
+    _safe(ui.sub_row(_rule(card_name=XSS), TODAY))
+    _safe(ui.card_plan_row(_card(limit=None)))
+    assert "Set limit" in ui.card_plan_row(_card(limit=None))
+    out = ui.budget_row("food", 4696.0, 4000.0)
+    assert "₹4,696 spent · ₹696 over" in out and ui.DANGER_INK in out
+    assert "Nothing yet" in ui.budget_row("health", 0.0, None)
+    assert "₹344 spent · no budget" in ui.budget_row("groceries", 344.0, None)
+    foot = ui.total_budget_foot(26051.0, 28000.0, 19411)
+    assert "₹26,051 of ₹28,000 used · ₹19,411 is already committed" in foot

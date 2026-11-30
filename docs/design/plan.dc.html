@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>QORVIAN plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#07090D}
+a{color:#C8F25A;text-decoration:none}a:hover{color:#E2FF8F}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width:390px;height:2540px;box-sizing:border-box;background:#0B0E13;color:#EEF2F6;font-family:Inter,system-ui,sans-serif;position:relative;overflow:hidden">
+<div style="padding:22px 20px 130px;display:flex;flex-direction:column;gap:26px">
+
+  <header style="display:flex;justify-content:space-between;align-items:flex-end">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-0.02em">Plan</h1>
+      <span style="font-size:14px;color:#8C97A6">Your monthly money rules</span>
+    </div>
+    <span style="font-size:12px;color:#C8F25A;border:1px solid rgba(200,242,90,0.35);border-radius:999px;padding:6px 12px">November</span>
+  </header>
+
+  <!-- 1. Day-to-day -->
+  <section aria-label="Day-to-day target and limit" style="background:#151A21;border:1px solid #232A33;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:40px;height:40px;border-radius:12px;background:rgba(200,242,90,0.14);color:#C8F25A;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <h2 style="margin:0;font-size:17px;font-weight:600">Day-to-day</h2>
+        <span style="font-size:13px;color:#8C97A6">Buying, shopping and everyday spends</span>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <div style="background:#0F1318;border:1px solid #2A323D;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+        <label for="target" style="font-size:12px;color:#8C97A6">Target</label>
+        <div style="display:flex;align-items:baseline;gap:2px"><span style="font-size:18px;color:#8C97A6">₹</span><input id="target" class="num" value="5,000" style="width:100%;min-width:0;background:transparent;border:0;outline:none;color:#EEF2F6;font:inherit;font-size:24px;font-weight:700"></div>
+      </div>
+      <div style="background:#0F1318;border:1px solid #2A323D;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+        <label for="limit" style="font-size:12px;color:#8C97A6">Limit</label>
+        <div style="display:flex;align-items:baseline;gap:2px"><span style="font-size:18px;color:#8C97A6">₹</span><input id="limit" class="num" value="7,000" style="width:100%;min-width:0;background:transparent;border:0;outline:none;color:#EEF2F6;font:inherit;font-size:24px;font-weight:700"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="position:relative;height:16px;display:flex;align-items:center">
+        <div style="width:100%;height:10px;border-radius:999px;overflow:hidden;display:flex">
+          <div style="width:62.5%;background:rgba(200,242,90,0.55)"></div>
+          <div style="width:25%;background:rgba(245,184,75,0.55)"></div>
+          <div style="width:12.5%;background:rgba(255,122,122,0.55)"></div>
+        </div>
+        <div style="position:absolute;left:78%;top:1px;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;background:#0B0E13;border:3px solid #F5B84B;box-sizing:border-box"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#8C97A6">
+        <span>On track</span><span>Near limit</span><span>Over</span>
+      </div>
+      <span class="num" style="font-size:13px;color:#F7C873">This month so far: ₹6,240 · near limit</span>
+    </div>
+
+    <span style="font-size:12px;color:#8C97A6">Changing these also updates past months.</span>
+    <button style="height:50px;border-radius:16px;border:0;background:#C8F25A;color:#0B0E13;font:inherit;font-size:15px;font-weight:700;cursor:pointer">Save target &amp; limit</button>
+  </section>
+
+  <!-- 2. Budgets -->
+  <section aria-label="Monthly budgets" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:19px;font-weight:600">Monthly budgets</h2>
+      <span style="font-size:12px;color:#8C97A6">Empty = no budget</span>
+    </div>
+
+    <div style="background:linear-gradient(135deg,rgba(200,242,90,0.12),rgba(21,26,33,1) 60%);border:1px solid rgba(200,242,90,0.28);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <span style="font-size:15px;font-weight:600">Total out budget</span>
+          <span style="font-size:12px;color:#8C97A6">Everything, incl. family and investing</span>
+        </div>
+        <label for="totalout" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Total out budget in rupees</label>
+        <input id="totalout" class="num" value="₹28,000" style="width:104px;height:44px;box-sizing:border-box;text-align:right;padding:0 12px;border-radius:12px;background:#0F1318;border:1px solid #2A323D;color:#EEF2F6;font:inherit;font-size:15px;font-weight:600">
+      </div>
+      <div style="height:6px;border-radius:999px;background:#232A33"><div style="height:6px;width:93%;border-radius:999px;background:#F5B84B"></div></div>
+      <span class="num" style="font-size:12px;color:#8C97A6">₹26,051 of ₹28,000 used · ₹19,411 is already committed</span>
+    </div>
+
+    <div style="background:#151A21;border:1px solid #232A33;border-radius:20px;padding:4px 16px">
+      <sc-for list="{{budgets}}" as="b" hint-placeholder-count="6">
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:{{b.sep}}">
+          <div style="width:36px;height:36px;border-radius:11px;background:{{b.tint}};color:{{b.ink}};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">{{b.mono}}</div>
+          <div style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+            <span style="font-size:14px;font-weight:500">{{b.name}}</span>
+            <div style="height:4px;border-radius:999px;background:#232A33"><div style="height:4px;border-radius:999px;width:{{b.pct}};background:{{b.bar}}"></div></div>
+            <span class="num" style="font-size:12px;color:{{b.noteInk}}">{{b.note}}</span>
+          </div>
+          <input aria-label="{{b.name}} budget" class="num" value="{{b.value}}" placeholder="Set" style="width:84px;height:40px;box-sizing:border-box;text-align:right;padding:0 10px;border-radius:12px;background:#0F1318;border:1px solid #2A323D;color:#EEF2F6;font:inherit;font-size:14px;font-weight:600">
+        </div>
+      </sc-for>
+      <button style="width:100%;height:44px;border:0;background:transparent;color:#C8F25A;font:inherit;font-size:13px;cursor:pointer">Show bills, family, investment, other</button>
+    </div>
+    <button style="height:50px;border-radius:16px;border:0;background:#C8F25A;color:#0B0E13;font:inherit;font-size:15px;font-weight:700;cursor:pointer">Save budgets</button>
+  </section>
+
+  <!-- 3. Subscriptions -->
+  <section aria-label="Subscriptions and recurring" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:19px;font-weight:600">Recurring</h2>
+      <span class="num" style="font-size:13px;color:#8C97A6">₹19,411 / month</span>
+    </div>
+    <div style="background:#151A21;border:1px solid #232A33;border-radius:20px;padding:4px 16px">
+      <sc-for list="{{subs}}" as="s" hint-placeholder-count="3">
+        <a href="#" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:{{s.sep}};color:#EEF2F6">
+          <div style="width:40px;height:40px;border-radius:12px;background:{{s.tint}};color:{{s.ink}};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">{{s.mono}}</div>
+          <div style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+            <span style="font-size:14px;font-weight:600">{{s.name}}</span>
+            <span style="font-size:12px;color:#8C97A6">{{s.meta}}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+            <span class="num" style="font-size:14px;font-weight:600">{{s.amt}}</span>
+            <span style="font-size:11px;color:{{s.dueInk}}">{{s.due}}</span>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8C97A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+      </sc-for>
+    </div>
+
+    <div style="background:#151A21;border:1px solid rgba(200,242,90,0.35);border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 style="margin:0;font-size:16px;font-weight:600">Add recurring</h3>
+        <span style="font-size:12px;color:#8C97A6">Logged automatically on its day</span>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="sitem" style="font-size:12px;color:#8C97A6">Item</label>
+          <input id="sitem" placeholder="e.g. Netflix" style="height:46px;box-sizing:border-box;padding:0 14px;border-radius:14px;background:#0F1318;border:1px solid #2A323D;color:#EEF2F6;font:inherit;font-size:14px">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="samt" style="font-size:12px;color:#8C97A6">Amount</label>
+          <input id="samt" class="num" placeholder="₹ 0" style="height:46px;box-sizing:border-box;padding:0 14px;border-radius:14px;background:#0F1318;border:1px solid #2A323D;color:#EEF2F6;font:inherit;font-size:14px">
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:12px;color:#8C97A6">Category</span>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{subCats}}" as="c" hint-placeholder-count="5">
+            <button style="height:34px;padding:0 12px;border-radius:999px;border:1px solid {{c.border}};background:{{c.bg}};color:{{c.ink}};font:inherit;font-size:12px;font-weight:{{c.w}};cursor:pointer">{{c.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:12px;color:#8C97A6">Repeats</span>
+        <div role="group" aria-label="Repeats" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#0F1318;border:1px solid #2A323D;border-radius:14px;padding:4px">
+          <button style="height:36px;border-radius:10px;border:0;background:#2A323D;color:#EEF2F6;font:inherit;font-size:13px;font-weight:600;cursor:pointer">Monthly</button>
+          <button style="height:36px;border-radius:10px;border:0;background:transparent;color:#8C97A6;font:inherit;font-size:13px;cursor:pointer">Yearly</button>
+          <button style="height:36px;border-radius:10px;border:0;background:transparent;color:#8C97A6;font:inherit;font-size:13px;cursor:pointer">Weekly</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="sday" style="font-size:12px;color:#8C97A6">On day</label>
+          <input id="sday" class="num" placeholder="1–31" style="height:46px;box-sizing:border-box;padding:0 14px;border-radius:14px;background:#0F1318;border:1px solid #2A323D;color:#EEF2F6;font:inherit;font-size:14px">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="spay" style="font-size:12px;color:#8C97A6">Paid with</label>
+          <button id="spay" style="height:46px;box-sizing:border-box;padding:0 14px;border-radius:14px;background:#0F1318;border:1px solid #2A323D;color:#EEF2F6;font:inherit;font-size:14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer">UPI<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8C97A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+        </div>
+      </div>
+      <button style="height:50px;border-radius:16px;border:0;background:#C8F25A;color:#0B0E13;font:inherit;font-size:15px;font-weight:700;cursor:pointer">Add recurring</button>
+    </div>
+  </section>
+
+  <!-- 4. Cards -->
+  <section aria-label="Cards and billing" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:19px;font-weight:600">Cards &amp; billing</h2>
+      <span style="font-size:13px;color:#8C97A6">You pay on the 30th</span>
+    </div>
+    <div style="background:#151A21;border:1px solid #232A33;border-radius:20px;padding:4px 16px">
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="4">
+        <a href="#" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:{{c.sep}};color:#EEF2F6">
+          <div style="width:46px;height:30px;border-radius:6px;background:{{c.art}};position:relative;flex-shrink:0"><span style="position:absolute;left:6px;bottom:5px;width:9px;height:6px;border-radius:2px;background:rgba(11,14,19,0.45)"></span></div>
+          <div style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+            <span style="font-size:14px;font-weight:600">{{c.name}}</span>
+            <span style="font-size:12px;color:#8C97A6">{{c.meta}}</span>
+          </div>
+          <span class="num" style="font-size:13px;color:{{c.limitInk}}">{{c.limit}}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8C97A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+      </sc-for>
+    </div>
+    <button style="height:48px;border-radius:16px;border:1px dashed #C8F25A;background:transparent;color:#C8F25A;font:inherit;font-size:14px;font-weight:600;cursor:pointer">+ Add card</button>
+  </section>
+</div>
+
+<nav aria-label="Main" style="position:absolute;left:12px;right:12px;bottom:16px;height:72px;border-radius:24px;background:#151A21;border:1px solid #262D37;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center">
+  <a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#8C97A6;font-size:11px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"></path><path d="M5 10v10h14V10"></path></svg>Home</a>
+  <a href="Analytics.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#8C97A6;font-size:11px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>Analytics</a>
+  <a href="QuickAdd.dc.html" aria-label="Add expense" style="width:48px;height:48px;border-radius:50%;background:#C8F25A;color:#0B0E13;display:flex;align-items:center;justify-content:center">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+  <a href="#" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#C8F25A;font-size:11px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Plan</a>
+  <a href="#" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#8C97A6;font-size:11px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"></path></svg>Usage</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2540}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sep = '1px solid #232A33';
+    const last = (rows) => { rows[rows.length - 1].sep = '0'; return rows; };
+    const bud = (mono, tint, ink, name, value, pct, bar, note, noteInk) => ({ mono, tint, ink, name, value, pct, bar, note, noteInk, sep });
+    const pill = (label, on) => on
+      ? { label, bg: '#C8F25A', ink: '#0B0E13', border: '#C8F25A', w: 600 }
+      : { label, bg: '#1C222B', ink: '#EEF2F6', border: '#2A323D', w: 400 };
+    return {
+      budgets: last([
+        bud('Fo', '#1F2A1A', '#C8F25A', 'Food', '4,000', '100%', '#FF7A7A', '₹4,696 spent · ₹696 over', '#FF9A9A'),
+        bud('Gr', '#1F2A1A', '#C8F25A', 'Groceries', '', '0%', '#C8F25A', '₹344 spent · no budget', '#8C97A6'),
+        bud('Tr', '#1D2A3A', '#6FB7F2', 'Transport', '', '0%', '#C8F25A', '₹416 spent · no budget', '#8C97A6'),
+        bud('Sh', '#2D2616', '#F7C873', 'Shopping', '', '0%', '#C8F25A', '₹754 spent · no budget', '#8C97A6'),
+        bud('En', '#2A2140', '#B3A6FF', 'Entertainment', '', '0%', '#C8F25A', 'Nothing yet', '#8C97A6'),
+        bud('He', '#2E1C22', '#FF9A9A', 'Health', '', '0%', '#C8F25A', '₹30 spent · no budget', '#8C97A6')
+      ]),
+      subs: last([
+        { mono: 'Fa', tint: '#1D2A3A', ink: '#6FB7F2', name: 'Family contribution', meta: 'family · monthly on the 1st · UPI', amt: '₹10,000', due: 'Tomorrow', dueInk: '#F7C873', sep },
+        { mono: 'SI', tint: '#241F3A', ink: '#B3A6FF', name: 'SIP', meta: 'investment · monthly on the 5th', amt: '₹8,400', due: 'In 5 days', dueInk: '#8C97A6', sep },
+        { mono: 'HI', tint: '#2E1C22', ink: '#FF9A9A', name: 'Health insurance', meta: 'health · monthly on the 15th', amt: '₹1,011', due: '15 Dec', dueInk: '#8C97A6', sep }
+      ]),
+      subCats: [pill('family', true), pill('investment'), pill('bills'), pill('health'), pill('entertainment'), pill('other')],
+      cards: last([
+        { name: 'HDFC MoneyBack', meta: 'Statement on the 14th', limit: '₹1,54,000', limitInk: '#EEF2F6', art: 'linear-gradient(135deg,#8CC8F5,#4E97D6)', sep },
+        { name: 'Swiggy HDFC', meta: 'Statement on the 14th', limit: '₹1,54,000', limitInk: '#EEF2F6', art: 'linear-gradient(135deg,#F08A3C,#2F6FD0)', sep },
+        { name: 'Slice UPI', meta: 'Statement on the 21st', limit: 'Set limit', limitInk: '#C8F25A', art: 'linear-gradient(135deg,#F07FB4,#B8487F)', sep },
+        { name: 'SBI Cashback', meta: 'Statement on the 22nd', limit: '₹1,25,000', limitInk: '#EEF2F6', art: 'linear-gradient(135deg,#7B5CD6,#4A3590)', sep }
+      ])
+    };
+  }
+}
+</script>
+</body>
+</html>

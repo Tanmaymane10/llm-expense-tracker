@@ -241,6 +241,7 @@ def test_plan_mark_paid_needs_confirm_and_undo_restores():
         assert not at.exception
 
     at = run_app("Plan")
+    at.button(key=f"cardedit_{card_id()}").click().run()  # tap the card row: its editor
     click(at, "Mark bill paid")
     assert any("as paid?" in w.value for w in at.warning) and paid_through() == "2020-01-01"
     click(at, "Cancel")

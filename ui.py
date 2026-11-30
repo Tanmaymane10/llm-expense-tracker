@@ -7,7 +7,7 @@ import html
 from datetime import date, timedelta
 from urllib.parse import quote
 
-from core import inr
+from core import inr, payment_label
 
 ACCENT, WARN, WARN_INK, DANGER, DANGER_INK = "#C8F25A", "#F5B84B", "#F7C873", "#FF7A7A", "#FF9A9A"
 MUTED, TRACK, CREDIT = "#8C97A6", "#232A33", "#9BE88A"
@@ -222,12 +222,12 @@ def pin_head() -> str:
             'Enter your PIN to open your expenses.</p></div></div>')
 
 
-def _icon(shapes: str, color: str) -> str:
-    """14px line icon. st.html strips inline <svg>, so it goes in as an image."""
+def _icon(shapes: str, color: str, size: int = 14) -> str:
+    """Line icon. st.html strips inline <svg>, so it goes in as an image."""
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
            f'stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
            f'{shapes}</svg>')
-    return f'<img src="data:image/svg+xml,{quote(svg)}" width="14" height="14" alt="">'
+    return f'<img src="data:image/svg+xml,{quote(svg)}" width="{size}" height="{size}" alt="">'
 
 
 def pin_error(message: str) -> str:
@@ -544,3 +544,184 @@ def by_payment(rows: list) -> str:
     return (f'<section aria-label="By payment method" style="{CARD};padding:18px;display:flex;'
             f'flex-direction:column;gap:12px;{FONT}"><h2 style="margin:0;font-size:17px;'
             f'font-weight:600">By payment method</h2>{items}</section>')
+
+
+# ---------------------------------------------------------------- Plan
+CHEVRON = '<path d="M9 6l6 6-6 6"/>'
+D2D_INK = {"on track": ACCENT, "near limit": WARN_INK, "over limit": DANGER_INK}
+D2D_DOT = {"on track": ACCENT, "near limit": WARN, "over limit": DANGER}
+
+
+def committed(subs: list) -> float:
+    """Monthly equivalent of the active recurring rules, whole rupees (paused ones post
+    nothing, so they are not committed)."""
+    return round(sum(r["monthly"] for r in subs if r["status"] == "active"))
+
+
+def due_label(d, today: date, status: str = "active") -> tuple:
+    """(text, color) for a recurring rule's next due date: Today, Tomorrow, In N days (up to a
+    week), else "15 Dec"."""
+    if status != "active":
+        return "Paused", MUTED
+    if d is None:
+        return "", MUTED
+    days = (d - today).days
+    if days <= 0:
+        return "Today", WARN_INK
+    if days == 1:
+        return "Tomorrow", WARN_INK
+    return (f"In {days} days" if days <= 7 else f"{d.day} {d:%b}"), MUTED
+
+
+def statement_text(c: dict) -> str:
+    """The bill is generated the day after the cycle's last day (statement_day)."""
+    if not c["statement_day"]:
+        return "No billing dates yet"
+    n = (c["prev_end"] + timedelta(days=1)).day
+    suffix = "th" if 11 <= n <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"Statement on the {n}{suffix}"
+
+
+def _mono(text, category, size=36) -> str:
+    bg, ink = TINTS.get(category, ("#2A2140", "#B3A6FF"))
+    return (f'<div aria-hidden="true" style="width:{size}px;height:{size}px;border-radius:'
+            f'{size // 3}px;background:{bg};color:{ink};display:flex;align-items:center;'
+            'justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">'
+            f'{e(str(text)[:2].capitalize())}</div>')
+
+
+def _bar(width: float, color: str, h: int = 4) -> str:
+    return (f'<div style="height:{h}px;border-radius:999px;background:{TRACK}"><div style="'
+            f'height:{h}px;border-radius:999px;width:{width:.1f}%;background:{color}"></div>'
+            '</div>')
+
+
+def plan_head(today: date) -> str:
+    return (f'<header style="display:flex;justify-content:space-between;align-items:flex-end;'
+            f'gap:12px;{FONT}"><div style="display:flex;flex-direction:column;gap:4px">'
+            '<h1 style="margin:0;padding:0">Plan</h1><span style="font-size:14px;'
+            f'color:{MUTED}">Your monthly money rules</span></div><span style="font-size:12px;'
+            f'color:{ACCENT};border:1px solid rgba(200,242,90,0.35);border-radius:999px;'
+            f'padding:6px 12px">{today:%B}</span></header>')
+
+
+def section_head(title: str, right: str = "") -> str:
+    return (f'<div style="display:flex;justify-content:space-between;align-items:baseline;'
+            f'gap:12px;{FONT}"><h2 style="margin:0;padding:0;font-size:19px !important">'
+            f'{e(title)}</h2><span class="num" style="font-size:13px;color:{MUTED};'
+            f'text-align:right">{e(right)}</span></div>')
+
+
+def d2d_head() -> str:
+    icon = _icon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>'
+                 '<circle cx="12" cy="12" r="1"/>', ACCENT, 20)
+    return (f'<div style="display:flex;align-items:center;gap:12px;{FONT}"><div style="'
+            'width:40px;height:40px;border-radius:12px;background:rgba(200,242,90,0.14);'
+            f'display:flex;align-items:center;justify-content:center;flex-shrink:0">{icon}'
+            '</div><div style="display:flex;flex-direction:column;gap:2px"><h2 style="margin:0;'
+            f'padding:0">Day-to-day</h2><span style="font-size:13px;color:{MUTED}">Buying, '
+            'shopping and everyday spends</span></div></div>')
+
+
+def d2d_range(fig: dict) -> str:
+    """3 zones on a 0..limit x 8/7 scale (as on Home) with a dot at this month's spend."""
+    target, limit, spent, status = fig["target"], fig["limit"], fig["d2d"], fig["status"]
+    scale = limit * 8 / 7
+    t, lim, dot = pct(target, scale), pct(limit, scale), pct(spent, scale)
+    return (
+        f'<div style="display:flex;flex-direction:column;gap:8px;{FONT}">'
+        '<div role="img" aria-label="This month&#39;s day-to-day spend on the target and '
+        'limit range" style="position:relative;height:16px;display:flex;align-items:center">'
+        '<div style="width:100%;height:10px;border-radius:999px;overflow:hidden;display:flex">'
+        f'<div style="width:{t:.1f}%;background:rgba(200,242,90,0.55)"></div>'
+        f'<div style="width:{lim - t:.1f}%;background:rgba(245,184,75,0.55)"></div>'
+        '<div style="flex-grow:1;background:rgba(255,122,122,0.55)"></div></div>'
+        f'<div style="position:absolute;left:clamp(7px, {dot:.1f}%, calc(100% - 7px));top:1px;'
+        'transform:translateX(-50%);width:14px;height:14px;border-radius:50%;'
+        f'background:#0B0E13;border:3px solid {D2D_DOT[status]};box-sizing:border-box"></div>'
+        '</div><div style="display:flex;justify-content:space-between;font-size:11px;'
+        f'color:{MUTED}"><span>On track</span><span>Near limit</span><span>Over</span></div>'
+        f'<span class="num" style="font-size:13px;color:{D2D_INK[status]}">This month so far: '
+        f'{money(spent)} · {e(status)}</span></div>')
+
+
+def total_budget_head() -> str:
+    return (f'<div style="display:flex;flex-direction:column;gap:2px;{FONT}">'
+            '<span style="font-size:15px;font-weight:600">Total out budget</span>'
+            f'<span style="font-size:12px;color:{MUTED}">Everything, incl. family and investing'
+            '</span></div>')
+
+
+def _budget_color(spent, budget) -> str:
+    p = 100 * spent / budget
+    return DANGER if p > 100 else WARN if p >= 80 else ACCENT
+
+
+def total_budget_foot(spent: float, budget, commit: float) -> str:
+    extra = f" · {inr(commit)} is already committed" if commit else ""
+    if budget:
+        bar = _bar(pct(spent, budget), _budget_color(spent, budget), 6)
+        text = f"{inr(spent)} of {inr(budget)} used{extra}"
+    else:
+        bar, text = _bar(0, ACCENT, 6), f"{inr(spent)} spent{extra}"
+    return (f'<div style="display:flex;flex-direction:column;gap:10px;{FONT}">{bar}'
+            f'<span class="num" style="font-size:12px;color:{MUTED}">{e(text)}</span></div>')
+
+
+def budget_row(category: str, spent: float, budget) -> str:
+    """Tile, name, thin bar and the spent/left line. The input sits next to it (app)."""
+    if budget:
+        left = budget - spent
+        note = f"{inr(spent)} spent · {inr(abs(left))} {'left' if left >= 0 else 'over'}"
+        ink = DANGER_INK if left < 0 else WARN_INK if spent >= 0.8 * budget else MUTED
+        bar = _bar(pct(spent, budget), _budget_color(spent, budget))
+    else:
+        note = f"{inr(spent)} spent · no budget" if spent else "Nothing yet"
+        ink, bar = MUTED, _bar(0, ACCENT)
+    return (f'<div style="display:flex;align-items:center;gap:12px;{FONT}">'
+            f'{_mono(category, category)}<div style="flex-grow:1;min-width:0;display:flex;'
+            'flex-direction:column;gap:5px"><span style="font-size:14px;font-weight:500">'
+            f'{e(category.capitalize())}</span>{bar}<span class="num" style="font-size:12px;'
+            f'color:{ink}">{e(note)}</span></div></div>')
+
+
+def sub_row(r: dict, today: date) -> str:
+    """One recurring rule; in the app a transparent button over the row opens the editor."""
+    due, due_ink = due_label(r["next_due"], today, r["status"])
+    meta = " · ".join(x for x in (r["category"], r["schedule"],
+                                  payment_label(r["payment_method"], r["card_name"])) if x)
+    dim = f"color:{MUTED};" if r["status"] != "active" else ""
+    return (f'<div style="display:flex;align-items:center;gap:12px;padding:14px 0;{FONT}">'
+            f'{_mono(r["item"], r["category"], 40)}<div style="flex-grow:1;min-width:0;'
+            'display:flex;flex-direction:column;gap:3px"><span style="font-size:14px;'
+            f'font-weight:600;overflow-wrap:anywhere;{dim}">{e(r["item"])}</span><span '
+            f'style="font-size:12px;color:{MUTED}">{e(meta)}</span></div><div style="display:'
+            'flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0"><span '
+            f'class="num" style="font-size:14px;font-weight:600;{dim}">'
+            f'{money(r["amount_inr"])}</span><span style="font-size:11px;color:{due_ink}">'
+            f'{e(due)}</span></div>{_icon(CHEVRON, MUTED, 16)}</div>')
+
+
+def card_plan_row(c: dict) -> str:
+    """Plan's card row: art, name, statement day, limit (or a lime "Set limit")."""
+    meta = statement_text(c)
+    if c["paid"] is False and c["amount_due"]:
+        meta += " · bill unpaid"
+    limit = (f'<span class="num" style="font-size:13px">{money(c["limit"])}</span>'
+             if c["limit"] else f'<span style="font-size:13px;color:{ACCENT}">Set limit</span>')
+    return (f'<div style="display:flex;align-items:center;gap:12px;padding:14px 0;{FONT}">'
+            '<div aria-hidden="true" style="width:46px;height:30px;border-radius:6px;'
+            f'background:{card_art(c["card"])};position:relative;flex-shrink:0"><span style="'
+            'position:absolute;left:6px;bottom:5px;width:9px;height:6px;border-radius:2px;'
+            'background:rgba(11,14,19,0.45)"></span></div><div style="flex-grow:1;'
+            'min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-size:'
+            f'14px;font-weight:600;overflow-wrap:anywhere">{e(c["card"])}</span><span style="'
+            f'font-size:12px;color:{MUTED}">{e(meta)}</span></div>{limit}'
+            f'{_icon(CHEVRON, MUTED, 16)}</div>')
+
+
+def form_head(title: str, note: str = "") -> str:
+    return (f'<div style="display:flex;justify-content:space-between;align-items:center;'
+            f'gap:12px;{FONT}"><h3 style="margin:0;padding:0;font-size:16px !important">'
+            f'{e(title)}</h3><span style="font-size:12px;color:{MUTED};text-align:right">'
+            f'{e(note)}</span></div>')

@@ -639,6 +639,12 @@ def budget_status(today: date = None) -> list:
              "pct": 100 * spend.get(c, 0.0) / budgets[c]} for c in order]
 
 
+def month_spend(today: date = None) -> dict:
+    """{category: net spend} this month, plus 'overall' (the Plan budget rows)."""
+    with get_conn() as conn:
+        return _month_spend(conn, (today or date.today()).strftime("%Y-%m"))
+
+
 # ---------------------------------------------------------------- spending groups
 # Every expense is in one group. Order matters: a recurring family or investment payment stays
 # family / invested; the override (counts_d2d) wins over everything. Column names only, so it

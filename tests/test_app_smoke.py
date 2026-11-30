@@ -122,8 +122,8 @@ def test_plan_subscriptions_click_through():
     status = lambda: query("SELECT amount_inr, status, card_id FROM recurring")[0]  # noqa: E731
     at = run_app("Plan")
 
-    # update the amount through the form (the first "Amount (₹)" is the subscription form's)
-    _widget(at.selectbox, "Add or update").set_value("netflix").run()
+    # tap the row to open its editor (it renders above the add form, so its Amount is first)
+    at.button(key=f"subedit_{query('SELECT id FROM recurring')[0][0]}").click().run()
     _widget(at.number_input, "Amount (₹)").set_value(799.0)
     _widget(at.button, "Save subscription").click().run()
     assert not at.exception and status() == (799.0, "active", 1)
@@ -156,6 +156,7 @@ def test_plan_renders_paused_subscription_without_arrow_fallback(monkeypatch):
                         lambda df, *a, **k: fixed.append(list(df.columns)) or real(df, *a, **k))
     at = run_app("Plan")
     assert not at.exception and not fixed
+    assert any("Paused" in h.proto.body and "gym" in h.proto.body for h in at.get("html"))
 
 
 def test_plan_remove_card_and_auto_tag():
@@ -165,8 +166,8 @@ def test_plan_remove_card_and_auto_tag():
     core.manage_subscription("add", "netflix", amount_inr=649, category="entertainment",
                              day=date.today().day, card_name="HDFC MoneyBack")  # posts today
     at = run_app("Plan")
-    _widget(at.selectbox, "Add or update").set_value("netflix").run()
-    _widget(at.selectbox, "Card").set_value("(remove card)")
+    at.button(key=f"subedit_{query('SELECT id FROM recurring')[0][0]}").click().run()
+    _widget(at.selectbox, "Paid with").set_value("None")
     _widget(at.button, "Save subscription").click().run()
     assert query("SELECT card_id, payment_method FROM recurring") == [(None, None)]
     recent = go(at, "All").dataframe[0].value  # the editable recent-entries table
@@ -268,15 +269,17 @@ def test_plan_saves_day_to_day_target_and_limit():
     import core
     at = run_app("Plan")
     assert any("applies to past months" in c.value for c in at.caption)
-    _widget(at.number_input, "Target (₹)").set_value(7000.0)
+    _widget(at.number_input, "Target").set_value(7000.0)
     _widget(at.button, "Save target and limit").click().run()  # target must be below limit
     assert at.error and core.get_d2d_limits() == (5000, 7000)
-    _widget(at.number_input, "Target (₹)").set_value(6000.0)
-    _widget(at.number_input, "Limit (₹)").set_value(9000.0)
+    _widget(at.number_input, "Target").set_value(6000.0)
+    _widget(at.number_input, "Limit").set_value(9000.0)
     _widget(at.button, "Save target and limit").click().run()
     assert core.get_d2d_limits() == (6000, 9000) and not at.exception
-    labels = at.dataframe[0].value["label"].tolist()
-    assert labels[-1] == "Total out budget" and "Investment" in labels
+    labels = [w.label for w in at.number_input]
+    assert "Total out budget" in labels and "Investment budget" not in labels  # behind "Show"
+    at.button(key="budgets_more_btn").click().run()
+    assert "Investment budget" in [w.label for w in at.number_input]
 
 
 def test_home_lists_every_card_and_undated_ones_link_to_plan():
@@ -286,3 +289,42 @@ def test_home_lists_every_card_and_undated_ones_link_to_plan():
     assert all(b.label == "Set billing dates in Plan" for b in rows)
     rows[0].click().run()
     assert active_view(at) == ["Plan"]
+
+
+def test_plan_budgets_save_clear_and_total_out():
+    import core
+
+    def saved():
+        return {r["category"]: r["budget"] for r in core.budget_status()}
+
+    at = run_app("Plan")
+    _widget(at.number_input, "Food budget").set_value(4000.0)
+    _widget(at.number_input, "Total out budget").set_value(20000.0)
+    at.button(key="save_budgets").click().run()
+    assert saved() == {"food": 4000.0, "overall": 20000.0} and not at.exception
+    assert _widget(at.number_input, "Food budget").value == 4000.0  # redrawn from the DB
+    _widget(at.number_input, "Food budget").set_value(None)  # empty = no budget
+    at.button(key="save_budgets").click().run()
+    assert saved() == {"overall": 20000.0} and not at.exception
+
+
+def test_plan_adds_recurring_and_card_and_escapes_them():
+    from helpers import query
+    at = run_app("Plan")
+    _widget(at.text_input, "Item").set_value(XSS)
+    _widget(at.button, "Add recurring").click().run()  # no amount yet: blocked
+    assert any("Enter an amount" in e.value for e in at.error) and not query(
+        "SELECT * FROM recurring")
+    _widget(at.number_input, "Amount (₹)").set_value(99.0)
+    _widget(at.button, "Add recurring").click().run()
+    assert query("SELECT item, amount_inr, frequency, day FROM recurring") == [
+        (XSS, 99.0, "monthly", date.today().day)]
+
+    at.button(key="add_card").click().run()
+    _widget(at.text_input, "Card name").set_value("Tom & Jerry's")
+    _widget(at.button, "Add card").click().run()
+    assert ("Tom & Jerry's",) in query("SELECT card_name FROM credit_cards")
+    bodies = " ".join(h.proto.body for h in at.get("html")
+                      if "/pwa/manifest.webmanifest" not in h.proto.body)  # trusted PWA_HEAD
+    assert "&lt;script&gt;" in bodies and "<script" not in bodies
+    assert "Tom &amp; Jerry&#x27;s" in bodies and not at.exception
