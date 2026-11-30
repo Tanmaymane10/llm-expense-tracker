@@ -49,6 +49,9 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
   `st.html` goes to the event container and takes no layout space.
 - `text_input` is react-aria markup now: root `[data-testid="stTextInputRootElement"]`, field
   `[data-testid="stTextInputField"]`. `[data-baseweb="input"]` selectors match nothing.
+  THEME_CSS "wells" target the 1.67 roots (`stNumberInputContainer`, `stDateInputField`,
+  `stTimeInputTimeDisplay`, `stSelectbox [role=group]`, ...) inside `:where()`, so the PIN
+  screen's own rules still win.
 - Streamlit's file watcher did not always pick up `ui.py` edits in a running demo app;
   restart it before a browser check.
 
@@ -100,6 +103,4 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
   keyboard (iPhone shows the numbers-and-symbols keyboard, not the digit pad), install as app,
   the new login screen (digit keypad, glass blur in iOS Safari). Live login was checked in
   headless Chrome only (centered, art, heading color); wrong PIN / unlock not tried live.
-- `THEME_CSS` still styles inputs via `[data-baseweb="input"]`, which no longer matches in
-  1.67, so the input "wells" rule is likely dead app-wide. Not fixed yet.
 - Older open items (eval runs, subscriptions to enter, cleanup) are listed in `docs/PLAN.md`.

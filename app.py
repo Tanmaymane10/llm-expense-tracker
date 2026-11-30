@@ -177,12 +177,39 @@ a { color: var(--accent); }
 }
 button:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
 
-/* inputs: wells */
-[data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"],
-[data-testid="stChatInput"] > div {
+/* inputs: wells, like the PIN field (ui.PIN_CSS). :where() = 0 specificity, so the PIN
+   screen's own rules still win there. Roots are Streamlit 1.67's react-aria markup. */
+:where([data-testid="stTextInputRootElement"], [data-testid="stTextAreaRootElement"],
+  [data-testid="stNumberInputContainer"], [data-testid="stDateInputField"],
+  [data-testid="stTimeInputTimeDisplay"], [data-testid="stSelectbox"] [role="group"],
+  [data-testid="stMultiSelect"] [role="group"], [data-testid="stChatInput"] > div,
+  #portal .gdg-style) {
   background: var(--inset) !important;
-  border-color: var(--border-2) !important;
-  border-radius: 14px !important;
+  border: 1px solid var(--border-2) !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  color: var(--text);
+}
+:where([data-testid="stTextInputRootElement"], [data-testid="stTextAreaRootElement"],
+  [data-testid="stNumberInputContainer"], [data-testid="stDateInputField"],
+  [data-testid="stTimeInputTimeDisplay"], [data-testid="stSelectbox"] [role="group"],
+  [data-testid="stMultiSelect"] [role="group"], [data-testid="stChatInput"] > div,
+  #portal .gdg-style):focus-within {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 4px rgba(200,242,90,0.10) !important;
+}
+:where(input, textarea):not(.st-key-pin_gate *)::placeholder {
+  color: var(--muted) !important; opacity: 1;
+}
+:where([data-testid="stDateInputField"], [data-testid="stTimeInputTimeDisplay"])
+  [data-placeholder="true"] { color: var(--muted) !important; }
+:where(input, textarea, [role="spinbutton"]):focus { outline: none; }
+:where([data-testid="stDateInputField"], [data-testid="stTimeInputTimeDisplay"])
+  [role="spinbutton"]:focus { color: var(--on-accent) !important; }  /* on the lime highlight */
+/* +/- : Streamlit's hover is a lime block with a white icon; keep it a soft tint instead */
+:where([data-testid="stNumberInputStepUp"], [data-testid="stNumberInputStepDown"]):is(
+  :hover, :active):not(:disabled) {
+  background: rgba(200,242,90,0.12) !important; color: var(--accent) !important;
 }
 hr { border-color: var(--border); }
 
