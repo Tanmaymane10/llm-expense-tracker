@@ -729,7 +729,7 @@ def form_head(title: str, note: str = "") -> str:
 
 def security_head(on: bool) -> str:
     note = ("Unlock with your fingerprint instead of the PIN." if not on else
-            "On for this device. The PIN still works.")
+            "On. The PIN still works.")
     return (f'<div style="display:flex;flex-direction:column;gap:2px;{FONT}"><span style="'
             'font-size:15px;font-weight:600">Fingerprint unlock</span><span style="'
             f'font-size:12px;color:{MUTED}">{note}</span></div>')
