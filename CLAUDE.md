@@ -79,15 +79,20 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
 - Home card row: "Statement due ₹X · pay by <date>" while unpaid, "Unbilled ₹Y since <bill
   date>", bar = X + Y vs limit. No Mark-paid button on Home (removed on purpose).
 
-## Current state (2026-11-27)
-- `main` at `5730146`, pushed and deployed (server on `5730146`). Latest: login redesign,
-  a centered glass PIN card over the light-streak art, red "Wrong PIN. N tries left." line,
-  digit keypad on phones (`e3761dc`), heading in #E2FF8F (`5730146`). PIN logic unchanged.
+## Current state (2026-11-30)
+- `main` at `43d02f0`, pushed and deployed (server on `43d02f0`). Latest: input styling
+  (`67030b3`, `43d02f0`): every text/number/date/time/select/chat input and the View all cell
+  editor use the PIN field's well (#0F1318, #2A323D border, 16px radius, muted placeholder,
+  lime border + soft ring on focus); number +/- hover is a soft lime tint. Checked locally in
+  headless Chrome at 390/1440; live check was the login page only (new CSS served, PIN unchanged).
+- Before that, login redesign: a centered glass PIN card over the light-streak art, red
+  "Wrong PIN. N tries left." line, digit keypad on phones (`e3761dc`), heading in #E2FF8F
+  (`5730146`). PIN logic unchanged.
 - Phase 4 shipped before that: card statement/unbilled display + `card_payments` + month-end
   pay-by (`78890bb`, `31ee4fc`, `a8d71d0`), quick-add empty amount (`475e494`), install as
   app (`cc8d1e7`, `cf0aac8`).
-- Live DB: 78 expenses, integrity ok, `card_payments` exists (empty). Backups: Drive
-  `expenses-2026-11-27.db.gz` (replaced on each same-day run); VM
+- Live DB (as of 2026-11-27): 78 expenses, integrity ok, `card_payments` exists (empty).
+  Backups: Drive `expenses-2026-11-30.db.gz` (replaced on each same-day run); VM
   `expenses-pre-card-payments.db` and `expenses-pre-phase3.db`.
 - All `/pwa/` files return 200 over HTTPS and match the repo; the manifest is served with no
   Content-Type (fix in Caddy only if install isn't offered).
@@ -103,4 +108,9 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
   keyboard (iPhone shows the numbers-and-symbols keyboard, not the digit pad), install as app,
   the new login screen (digit keypad, glass blur in iOS Safari). Live login was checked in
   headless Chrome only (centered, art, heading color); wrong PIN / unlock not tried live.
+  New input styling also unchecked on a phone and behind the PIN on the live site.
+- Input styling gaps: editing a View all date cell still shows Chrome's native blue segment
+  highlight (a CSS fix could not be verified, so none shipped); a red error state was never
+  triggered to observe; text area / multiselect checked on a scratch page only (app has none).
+  "Press Enter to submit form" overlaps Plan number fields (pre-existing).
 - Older open items (eval runs, subscriptions to enter, cleanup) are listed in `docs/PLAN.md`.
