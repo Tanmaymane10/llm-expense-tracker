@@ -660,7 +660,7 @@ def render_budgets(commit: float, today: date):
         _after_write(f"Saved {len(changed)} budget change(s).")
 
 
-NO_CARD = "None (UPI / cash / bank)"
+NO_CARD = "No card"
 
 
 def _sub_fields(cur, k: str) -> dict:

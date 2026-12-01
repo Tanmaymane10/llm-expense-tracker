@@ -70,7 +70,7 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
 - The "Press Enter to submit form / apply" hint (`[data-testid="InputInstructions"]`) is hidden
   app-wide in THEME_CSS; Enter still submits. Streamlit only renders it on a focused, edited
   field wider than its `hideWidgetDetails` breakpoint, so half-width fields on phones never show it.
-- Plan recurring "Paid with": `None (UPI / cash / bank)` is always first and clears the card and
+- Plan recurring "Paid with": `No card` is always first and clears the card and
   the method (`remove_card`, Plan only). Posted expenses keep their card.
 - Tappable rows (Plan recurring/cards): HTML row + a transparent `st.button` overlaid with
   `position:absolute; inset:0` (`.stButton` needs `height:100%` too). Render the editor panel as

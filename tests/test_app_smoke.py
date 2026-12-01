@@ -159,7 +159,7 @@ def test_plan_renders_paused_subscription_without_arrow_fallback(monkeypatch):
     assert any("Paused" in h.proto.body and "gym" in h.proto.body for h in at.get("html"))
 
 
-NO_CARD = "None (UPI / cash / bank)"
+NO_CARD = "No card"
 
 
 def test_plan_remove_card_and_auto_tag():
