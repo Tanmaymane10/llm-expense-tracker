@@ -413,6 +413,8 @@ button[data-variant="pills"][aria-pressed="true"] * { color: inherit !important;
     border-radius: 28px 28px 0 0 !important;
   }
 }
+/* the "Press Enter to submit form / apply" hint overlaps narrow fields; Enter still works */
+[data-testid="InputInstructions"] { display: none; }
 /* on phones, the keyboard owns the bottom of the screen while typing */
 @media (pointer: coarse) {
   body:has(textarea:focus, input:focus) .st-key-bottomnav { display: none; }
