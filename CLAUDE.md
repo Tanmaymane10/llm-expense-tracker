@@ -67,6 +67,11 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
 - A `number_input` created with a number can't be emptied (it puts the old value back). Plan
   budget fields use `value=None` and seed the saved amount via `st.session_state.setdefault`
   so "empty = no budget" works. Keys carry the saved value so chat edits show fresh.
+- The "Press Enter to submit form / apply" hint (`[data-testid="InputInstructions"]`) is hidden
+  app-wide in THEME_CSS; Enter still submits. Streamlit only renders it on a focused, edited
+  field wider than its `hideWidgetDetails` breakpoint, so half-width fields on phones never show it.
+- Plan recurring "Paid with": `None (UPI / cash / bank)` is always first and clears the card and
+  the method (`remove_card`, Plan only). Posted expenses keep their card.
 - Tappable rows (Plan recurring/cards): HTML row + a transparent `st.button` overlaid with
   `position:absolute; inset:0` (`.stButton` needs `height:100%` too). Render the editor panel as
   a sibling after the row container, never inside it, or the overlay swallows its taps.
@@ -102,6 +107,7 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
   (`set_paid_through`) reverts both. Chat has no undo. `due_day=0` clears the due day.
 - Home card row: "Statement due ₹X · pay by <date>" while unpaid, "Unbilled ₹Y since <bill
   date>", bar = X + Y vs limit. No Mark-paid button on Home (removed on purpose).
+  `sort_cards`: cards without a statement day always last.
 - Home "Total unbilled" row (`ui.cards_total_row`, above the card rows): sum of the rows'
   `spent_cycle` for cards with a statement day, "across N cards". Statement due is left out;
   no bar or combined limit (the two HDFC cards share one limit). Hidden when no card has dates.
@@ -131,7 +137,6 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
   SBI Cashback 21 (already), and tick "Pay by month-end" on each (all four still have a due
   day stored: 2, 2, 11, 2). SBI and Slice were marked paid through October, so November
   statements may show unpaid after the change.
-- Deferred: Home card sort puts cards without dates above quiet (paid, no spend) cards.
 - Not yet checked on a real phone: card rows, Plan cycle preview, quick-add amount and
   keyboard (iPhone shows the numbers-and-symbols keyboard, not the digit pad), install as app,
   the new login screen (digit keypad, glass blur in iOS Safari). Live login was checked in
@@ -140,10 +145,8 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
 - Input styling gaps: editing a View all date cell still shows Chrome's native blue segment
   highlight (a CSS fix could not be verified, so none shipped); a red error state was never
   triggered to observe; text area / multiselect checked on a scratch page only (app has none).
-  "Press Enter to submit form" overlaps Plan number fields (pre-existing).
 - Fingerprint unlock: confirmed by the user on the Android PWA (2026-12-01): setup, unlock,
   the no-tap auto prompt on reopen, and a tap after the login sat open over a minute. The
-  60 s refresh on Plan setup was not tried. "Paid with: None" is not offered for a recurring
-  rule paid by UPI/cash/bank (update can only unlink a card).
+  60 s refresh on Plan setup was not tried.
 - Plan redesign not yet checked on a real phone.
 - Older open items (eval runs, subscriptions to enter, cleanup) are listed in `docs/PLAN.md`.

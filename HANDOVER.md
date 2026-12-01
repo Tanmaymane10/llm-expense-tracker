@@ -12,6 +12,9 @@
 > Home's `date.today()` is IST. Live pick: SBI Cashback, pay by 11 Jan (41 days); the other
 > three pay by 2 Jan (32 days). All four still have a due day stored (Slice 2, HDFC 2, Swiggy 2,
 > SBI 11), none on month-end yet.
+> Then a clean-up pass, committed locally (not pushed or deployed): `ac9f513` undated cards
+> sort last on Home, `1e06f3f` Plan recurring "None (UPI / cash / bank)" always offered (clears
+> card and method), `77b9d2f` the Enter hint hidden app-wide.
 
 Read `CLAUDE.md` first. It is current as of `d225bbe` and has the layout, commands, working rules,
 deploy steps and Streamlit 1.67 gotchas. This file adds what CLAUDE.md does not.
