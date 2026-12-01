@@ -434,6 +434,23 @@ def non_card_row(amount: float) -> str:
             f'{money(amount)}</span></div>')
 
 
+def cards_total_row(cards: list) -> str:
+    """Home: sum of the "Unbilled" figures the card rows show (cards with a statement day).
+    Statement-due amounts are left out. Empty when no row shows an unbilled figure."""
+    counted = [c for c in cards if has_dates(c)]
+    if not counted:
+        return ""
+    n = len(counted)
+    total = sum(c["spent_cycle"] or 0 for c in counted)
+    return ('<div style="display:flex;justify-content:space-between;align-items:center;'
+            'background:#151A21;border:1px solid #232A33;border-radius:18px;'
+            f'padding:12px 14px;font-size:14px;{FONT}"><span style="display:flex;'
+            'flex-direction:column;gap:2px"><span>Total unbilled</span><span style="'
+            f'font-size:12px;color:{MUTED}">across {e(n)} card{"" if n == 1 else "s"}</span>'
+            '</span><span class="num" style="font-weight:600">'
+            f'{money(total)}</span></div>')
+
+
 def day_label(d: date, today: date) -> str:
     if d == today:
         return "Today"

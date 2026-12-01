@@ -138,3 +138,14 @@ def test_plan_rows_escape_data():
     assert "₹344 spent · no budget" in ui.budget_row("groceries", 344.0, None)
     foot = ui.total_budget_foot(26051.0, 28000.0, 19411)
     assert "₹26,051 of ₹28,000 used · ₹19,411 is already committed" in foot
+
+
+def test_cards_total_row_sums_unbilled_of_dated_cards_only():
+    cards = [_card(spent_cycle=150000.0), _card(spent_cycle=4000.0, amount_due=9999.0),
+             _card(statement_day=None, spent_cycle=None)]  # no dates: no unbilled figure
+    out = ui.cards_total_row(cards)
+    assert "Total unbilled" in out and "₹1,54,000" in out and "across 2 cards" in out
+    assert "9,999" not in out and XSS not in out
+    assert "across 1 card<" in ui.cards_total_row([_card(spent_cycle=None)])
+    assert "₹0" in ui.cards_total_row([_card(spent_cycle=0.0)])
+    assert ui.cards_total_row([]) == "" == ui.cards_total_row([_card(statement_day=None)])

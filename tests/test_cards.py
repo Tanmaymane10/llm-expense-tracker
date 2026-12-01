@@ -2,6 +2,7 @@
 from datetime import date, datetime, timedelta
 
 import pytest
+import streamlit as st
 from helpers import count_rows, good_expense, query, turn
 
 import core
@@ -289,3 +290,27 @@ def test_summary_for_one_card_sums_only_that_card():
                        good_expense(spent_at=now, amount_inr=70)], "test")
     out = core.get_summary(str(TODAY), str(TODAY), card_name="HDFC MoneyBack")
     assert out.endswith("Grand total: Rs 140.00")
+
+
+# ---------------------------------------------------------------- Home: total unbilled
+def test_home_total_unbilled_is_sum_of_rows_without_statement_due():
+    from test_app_smoke import run_app
+
+    def home_html():
+        st.cache_data.clear()  # the app caches card_status per DB and day
+        return " ".join(h.proto.body for h in run_app().get("html"))
+
+    assert "Total unbilled" not in home_html()  # no cards
+    stmt = TODAY - timedelta(days=1)  # the cycle closed yesterday, today is in the new one
+    core.register_card("HDFC MoneyBack", statement_day=stmt.day, credit_limit=154000)
+    core.register_card("Swiggy HDFC", statement_day=stmt.day, credit_limit=154000)
+    core.register_card("Slice UPI")  # no statement day: not counted
+    prev_end = core.card_cycle(stmt.day, None, TODAY)["prev_end"]
+    spend(TODAY, 8500)
+    spend(TODAY, 730, card="Swiggy HDFC")
+    spend(TODAY, 50, card="Slice UPI")
+    spend(prev_end, 4000)  # unpaid statement on HDFC MoneyBack
+    rows = core.card_status()
+    assert sum(r["spent_cycle"] or 0 for r in rows) == 9230 and rows[0]["amount_due"] == 4000
+    out = home_html()
+    assert "₹9,230" in out and "across 2 cards" in out and "₹13,230" not in out
