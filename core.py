@@ -918,7 +918,7 @@ def manage_subscription(action: str, item: str, amount_inr=None, category=None, 
                         day=None, start_date=None, card_name=None, payment_method=None,
                         today: date = None, remove_card: bool = False) -> str:
     """Add, update, pause, resume or cancel a recurring payment. Never deletes a rule.
-    remove_card (Plan tab only, not a model argument) unlinks the card on update."""
+    remove_card (Plan tab only, not a model argument) clears the card and method on update."""
     today = today or date.today()
     item = _check_item(item)
     with get_conn() as conn:
@@ -981,10 +981,8 @@ def _update_rule(conn, rule, amount_inr, category, frequency, day, start_date, c
         updates["amount_inr"] = _check_amount(amount_inr)
     if category is not None:
         updates["category"] = _check_category(category)
-    if remove_card:
-        updates["card_id"] = None
-        if rule["payment_method"] == "credit_card":
-            updates["payment_method"] = None  # the method was only implied by the card
+    if remove_card:  # Plan's "None": no card and no method
+        updates["card_id"] = updates["payment_method"] = None
     elif card_name or payment_method is not None:
         updates["payment_method"], updates["card_id"], _ = _resolve_card(conn, card_name,
                                                                          payment_method)

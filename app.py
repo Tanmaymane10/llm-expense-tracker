@@ -658,6 +658,9 @@ def render_budgets(commit: float, today: date):
         _after_write(f"Saved {len(changed)} budget change(s).")
 
 
+NO_CARD = "None (UPI / cash / bank)"
+
+
 def _sub_fields(cur, k: str) -> dict:
     """The recurring form, one column on phones: item + amount, category, repeats, then the
     day (or a date) + paid with. `cur` is the rule being edited, None to add."""
@@ -666,9 +669,7 @@ def _sub_fields(cur, k: str) -> dict:
     cur_label = cur and core.payment_label(cur["payment_method"], cur["card_name"])
     if cur_label and cur_label not in opts:  # a method no expense uses yet: keep it
         opts[cur_label] = (cur["payment_method"], cur["card_name"])
-    # "None" can only unlink a card: a UPI/cash method on a rule cannot be cleared
-    none_ok = not cur or bool(cur["card_name"]) or cur["payment_method"] in (None, "credit_card")
-    paid_opts = (["None"] if none_ok else []) + list(opts)
+    paid_opts = [NO_CARD, *opts]  # NO_CARD clears the card and the method
     with st.container(horizontal=True, key=f"{k}_row1"):
         item = st.text_input("Item", value=cur["item"] if cur else "", disabled=bool(cur),
                              max_chars=80, placeholder="e.g. Netflix", key=f"{k}_item")
@@ -701,8 +702,8 @@ def _save_sub(cur, f: dict):
     kw = {"amount_inr": f["amount"], "category": f["category"], "frequency": f["freq"],
           "day": f["when"] if monthly else None,
           "start_date": None if monthly else f["when"].isoformat()}
-    if f["paid"] == "None":
-        kw["remove_card"] = bool(cur and cur["card_name"])
+    if f["paid"] == NO_CARD:
+        kw["remove_card"] = bool(cur and (cur["card_name"] or cur["payment_method"]))
     elif not cur or f["paid"] != f["cur_label"]:  # unchanged: leave method and card alone
         kw["payment_method"], kw["card_name"] = f["opts"][f["paid"]]
     try:

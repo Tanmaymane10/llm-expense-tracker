@@ -159,19 +159,64 @@ def test_plan_renders_paused_subscription_without_arrow_fallback(monkeypatch):
     assert any("Paused" in h.proto.body and "gym" in h.proto.body for h in at.get("html"))
 
 
+NO_CARD = "None (UPI / cash / bank)"
+
+
 def test_plan_remove_card_and_auto_tag():
     from helpers import query
 
     import core
+    core.register_card("AT&T Jerry's")  # & and ' are allowed in card names: escaped in HTML
     core.manage_subscription("add", "netflix", amount_inr=649, category="entertainment",
-                             day=date.today().day, card_name="HDFC MoneyBack")  # posts today
+                             day=date.today().day, card_name="AT&T Jerry's")  # posts today
+    rule = query("SELECT id FROM recurring")[0][0]
+    card = query("SELECT id FROM credit_cards WHERE card_name = 'AT&T Jerry''s'")[0][0]
+    linked = lambda: query("SELECT card_id, payment_method FROM recurring")  # noqa: E731
+    posted = lambda: query("SELECT card_id, payment_method FROM expenses")  # noqa: E731
     at = run_app("Plan")
-    at.button(key=f"subedit_{query('SELECT id FROM recurring')[0][0]}").click().run()
-    _widget(at.selectbox, "Paid with").set_value("None")
-    _widget(at.button, "Save subscription").click().run()
-    assert query("SELECT card_id, payment_method FROM recurring") == [(None, None)]
+    body = " ".join(h.proto.body for h in at.get("html"))
+    assert "AT&amp;T Jerry&#x27;s" in body and "AT&T Jerry's" not in body
+
+    def edit(choice):
+        if not [b for b in at.button if b.label == "Save subscription"]:  # stays open after a save
+            at.button(key=f"subedit_{rule}").click().run()
+        paid = _widget(at.selectbox, "Paid with")
+        shown = paid.value
+        paid.set_value(choice)
+        _widget(at.button, "Save subscription").click().run()
+        assert not at.exception
+        return shown
+
+    assert edit(NO_CARD) == "AT&T Jerry's"  # the editor opens on the current choice
+    assert linked() == [(None, None)] and posted() == [(card, "credit_card")]  # untouched
+    assert edit("AT&T Jerry's") == NO_CARD
+    assert linked() == posted() == [(card, "credit_card")]
     recent = go(at, "All").dataframe[0].value  # the editable recent-entries table
     assert list(recent["item"]) == ["netflix"] and list(recent["auto"]) == [True]
+
+
+def test_plan_none_clears_a_non_card_method_and_adds_with_none():
+    from helpers import query
+
+    import core
+    core.register_card("HDFC MoneyBack")
+    core.manage_subscription("add", "gym", amount_inr=500, category="health", day=1,
+                             payment_method="upi")
+    at = run_app("Plan")
+    at.button(key=f"subedit_{query('SELECT id FROM recurring')[0][0]}").click().run()
+    paid = _widget(at.selectbox, "Paid with")
+    assert paid.value == "upi" and paid.options[0] == NO_CARD
+    paid.set_value(NO_CARD)
+    _widget(at.button, "Save subscription").click().run()
+    assert query("SELECT card_id, payment_method FROM recurring") == [(None, None)]
+
+    at.text_input(key="subadd_0_item").set_value("rent")
+    at.number_input(key="subadd_0_amount").set_value(20000.0)
+    assert at.selectbox(key="subadd_0_paid").value == NO_CARD  # the default
+    at.button(key="add_sub").click().run()
+    assert not at.exception and not at.error, [e.value for e in at.error]
+    rent = query("SELECT card_id, payment_method FROM recurring WHERE item = 'rent'")
+    assert rent == [(None, None)]
 
 
 def test_chat_input_is_on_top_and_newest_exchange_comes_first(monkeypatch):
