@@ -7,8 +7,11 @@
 > (`ui.cards_total_row`) shipped as `6768113`, pushed and deployed
 > 2026-12-01 ~14:55 IST (Drive backup first; no schema change). Live check: total ₹11,664 across
 > 4 cards, all statements paid. Live figures differ from the laptop `expenses.db` (₹15,830).
-> Then "Best card today" on Home (`core.purchase_pay_by`, `ui.best_card_row`): committed
-> locally, not pushed or deployed; waiting on the user.
+> Then "Best card today" on Home (`core.purchase_pay_by`, `ui.best_card_row`): `44b824a`,
+> pushed and deployed 2026-12-01 ~15:17 IST (Drive backup first). Server TZ is Asia/Kolkata, so
+> Home's `date.today()` is IST. Live pick: SBI Cashback, pay by 11 Jan (41 days); the other
+> three pay by 2 Jan (32 days). All four still have a due day stored (Slice 2, HDFC 2, Swiggy 2,
+> SBI 11), none on month-end yet.
 
 Read `CLAUDE.md` first. It is current as of `d225bbe` and has the layout, commands, working rules,
 deploy steps and Streamlit 1.67 gotchas. This file adds what CLAUDE.md does not.
