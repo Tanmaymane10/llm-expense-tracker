@@ -169,3 +169,12 @@ def test_best_card_row_shows_date_days_and_escapes():
     out = ui.best_card_row([_card(statement_day=25, due_day=20)], TODAY)
     _safe(out)
     assert "Best card today" in out and "pay by 20 Jan" in out and "55 days" in out
+
+
+def test_cards_without_statement_day_sort_below_quiet_cards():
+    quiet = _card(card="b quiet", spent_cycle=0, paid=True, amount_due=0, days_to_due=None)
+    undated = _card(card="Aaa undated", statement_day=None, spent_cycle=None, paid=None,
+                    amount_due=None, days_to_due=None, utilisation=None)
+    due = _card(card="due", days_to_due=4)
+    assert [c["card"] for c in ui.sort_cards([undated, quiet, due])] == \
+        ["due", "b quiet", "Aaa undated"]

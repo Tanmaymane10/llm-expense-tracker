@@ -370,10 +370,11 @@ def bill_upcoming(c: dict) -> bool:
 
 
 def sort_cards(rows: list) -> list:
-    """Soonest due first (no bill = last), then spend this cycle high to low, then name."""
+    """Soonest due first (no bill = last), then spend this cycle high to low, then name.
+    Cards without a statement day go after all of them."""
     def key(c):
         due = c["days_to_due"] if bill_upcoming(c) and c["days_to_due"] is not None else 10**6
-        return due, -(c["spent_cycle"] or 0), (c["card"] or "").lower()
+        return not has_dates(c), due, -(c["spent_cycle"] or 0), (c["card"] or "").lower()
     return sorted(rows, key=key)
 
 
