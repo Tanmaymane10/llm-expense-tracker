@@ -7,6 +7,8 @@
 > (`ui.cards_total_row`) shipped as `6768113`, pushed and deployed
 > 2026-12-01 ~14:55 IST (Drive backup first; no schema change). Live check: total ₹11,664 across
 > 4 cards, all statements paid. Live figures differ from the laptop `expenses.db` (₹15,830).
+> Then "Best card today" on Home (`core.purchase_pay_by`, `ui.best_card_row`): committed
+> locally, not pushed or deployed; waiting on the user.
 
 Read `CLAUDE.md` first. It is current as of `d225bbe` and has the layout, commands, working rules,
 deploy steps and Streamlit 1.67 gotchas. This file adds what CLAUDE.md does not.

@@ -300,7 +300,7 @@ def test_home_total_unbilled_is_sum_of_rows_without_statement_due():
         st.cache_data.clear()  # the app caches card_status per DB and day
         return " ".join(h.proto.body for h in run_app().get("html"))
 
-    assert "Total unbilled" not in home_html()  # no cards
+    assert "Total unbilled" not in (empty := home_html()) and "Best card today" not in empty
     stmt = TODAY - timedelta(days=1)  # the cycle closed yesterday, today is in the new one
     core.register_card("HDFC MoneyBack", statement_day=stmt.day, credit_limit=154000)
     core.register_card("Swiggy HDFC", statement_day=stmt.day, credit_limit=154000)
@@ -314,3 +314,36 @@ def test_home_total_unbilled_is_sum_of_rows_without_statement_due():
     assert sum(r["spent_cycle"] or 0 for r in rows) == 9230 and rows[0]["amount_due"] == 4000
     out = home_html()
     assert "₹9,230" in out and "across 2 cards" in out and "₹13,230" not in out
+    assert "Best card today" in out
+
+
+# ---------------------------------------------------------------- purchase_pay_by
+@pytest.mark.parametrize("sday, dday, today, expected", [
+    (15, 5, "2026-11-15", "2026-12-05"),   # on the statement day: still this bill
+    (15, 5, "2026-11-16", "2027-01-05"),   # the day after: next bill, later pay-by
+    (5, 25, "2026-11-03", "2026-11-25"),   # due day after the statement day: same month
+    (5, 25, "2026-11-06", "2026-12-25"),
+    (13, None, "2026-11-13", "2026-11-30"),  # no due day: month-end of the bill's month
+    (13, None, "2026-11-27", "2026-12-31"),
+    (31, None, "2026-11-30", "2026-12-31"),  # 31 clamps to 30 Nov: today closes the bill
+    (31, None, "2026-12-01", "2027-01-31"),
+    (31, None, "2027-02-28", "2027-03-31"),  # Feb: 31 clamps to the 28th
+    (31, 30, "2027-02-15", "2027-03-30"),
+    (15, 5, "2026-12-20", "2027-02-05"),   # Dec purchase, paid in Feb
+    (10, None, "2026-12-11", "2027-01-31"),  # Dec purchase, paid in Jan
+    (20, 28, "2026-12-25", "2027-01-28"),
+])
+def test_purchase_pay_by(sday, dday, today, expected):
+    assert str(core.purchase_pay_by(sday, dday, D(today))) == expected
+
+
+@pytest.mark.parametrize("sday", [1, 13, 15, 28, 30, 31])
+@pytest.mark.parametrize("dday", [None, 2, 11, 20, 31])
+def test_purchase_pay_by_matches_card_cycle_once_the_bill_closes(sday, dday):
+    for i in range(400):
+        d = D("2026-11-01") + timedelta(days=i)
+        close = next(x for x in (d + timedelta(days=k) for k in range(32))
+                     if core.card_cycle(sday, dday, x)["prev_end"] == x)
+        c = core.card_cycle(sday, dday, close)
+        assert c["prev_start"] <= d <= c["prev_end"]
+        assert c["due_date"] == core.purchase_pay_by(sday, dday, d), (d, close)

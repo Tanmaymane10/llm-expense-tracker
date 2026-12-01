@@ -410,6 +410,15 @@ def card_cycle(statement_day: int, due_day, today: date) -> dict:
             else _month_day(cur_start.year, cur_start.month, 31)}
 
 
+def purchase_pay_by(statement_day: int, due_day, today: date) -> date:
+    """Pay-by date of the bill a purchase made today lands on. That bill closes on the first
+    statement date on or after today (today itself on the statement day), and card_cycle()
+    on its closing day gives its due date."""
+    c = card_cycle(statement_day, due_day, today)
+    close = today if c["prev_end"] == today else c["cur_end"]
+    return card_cycle(statement_day, due_day, close)["due_date"]
+
+
 def _card_spend(conn, card_id: int, start: date, end: date) -> float:
     return conn.execute("SELECT COALESCE(SUM(amount_inr), 0) FROM expenses WHERE card_id = ? "
                         "AND date(spent_at) BETWEEN ? AND ?",

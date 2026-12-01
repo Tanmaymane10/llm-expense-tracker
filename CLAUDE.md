@@ -105,6 +105,10 @@ gitignored, local only; consult only when relevant). Latest: `docs/plan-phase4-c
 - Home "Total unbilled" row (`ui.cards_total_row`, above the card rows): sum of the rows'
   `spent_cycle` for cards with a statement day, "across N cards". Statement due is left out;
   no bar or combined limit (the two HDFC cards share one limit). Hidden when no card has dates.
+- `purchase_pay_by(sday, dday, today)` (core): pay-by of the bill a purchase today lands on
+  (on the statement day that is today's closing bill, else `cur_end`'s), via `card_cycle()`.
+  Home "Best card today" row (`ui.best_card`/`best_card_row`, under Total unbilled): most days
+  to pay-by, tie = more limit left, then Home order; skips no statement day and bar >= 90%.
 
 ## Current state (2026-12-01)
 - `main` at `d1dc4d7`, pushed and deployed (server on `d1dc4d7`). Latest: fingerprint unlock

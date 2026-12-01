@@ -1078,6 +1078,8 @@ def render_home():
     with st.container(key="cardlist", gap="small"):
         if total := ui.cards_total_row(cards):
             st.html(total)
+        if best := ui.best_card_row(cards, today):
+            st.html(best)
         for card in ui.sort_cards(cards):
             with st.container(key=f"cardrow_{card['id']}"):
                 st.html(ui.card_row(card))

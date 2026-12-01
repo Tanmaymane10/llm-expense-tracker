@@ -7,7 +7,7 @@ import html
 from datetime import date, datetime, timedelta
 from urllib.parse import quote
 
-from core import inr, payment_label
+from core import inr, payment_label, purchase_pay_by
 
 ACCENT, WARN, WARN_INK, DANGER, DANGER_INK = "#C8F25A", "#F5B84B", "#F7C873", "#FF7A7A", "#FF9A9A"
 MUTED, TRACK, CREDIT = "#8C97A6", "#232A33", "#9BE88A"
@@ -449,6 +449,38 @@ def cards_total_row(cards: list) -> str:
             f'font-size:12px;color:{MUTED}">across {e(n)} card{"" if n == 1 else "s"}</span>'
             '</span><span class="num" style="font-weight:600">'
             f'{money(total)}</span></div>')
+
+
+def best_card(cards: list, today: date):
+    """(card, pay_by, days) for the card that gives a purchase today the longest time to pay,
+    or None. Needs a statement day and a bar under 90%. Ties: more limit left (limit minus
+    the bar's amount; no limit counts as unlimited), then Home's order."""
+    best = None
+    for c in sort_cards(cards):
+        if not has_dates(c) or (c["utilisation"] or 0) >= 90:
+            continue
+        pay_by = purchase_pay_by(c["statement_day"], c["due_day"], today)
+        left = c["limit"] * (1 - (c["utilisation"] or 0) / 100) if c["limit"] else float("inf")
+        if best is None or ((pay_by - today).days, left) > ((best[1] - today).days, best[3]):
+            best = (c, pay_by, (pay_by - today).days, left)
+    return best and best[:3]
+
+
+def best_card_row(cards: list, today: date) -> str:
+    """Home: which card to use today. Empty when no card qualifies."""
+    if not (pick := best_card(cards, today)):
+        return ""
+    c, pay_by, days = pick
+    return ('<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;'
+            'background:#151A21;border:1px solid #232A33;border-radius:18px;'
+            f'padding:12px 14px;font-size:14px;{FONT}"><span style="display:flex;'
+            'flex-direction:column;gap:2px;min-width:0"><span>Best card today</span><span '
+            f'style="font-size:12px;color:{MUTED};overflow:hidden;text-overflow:ellipsis;'
+            f'white-space:nowrap">{e(c["card"])}</span></span><span style="display:flex;'
+            'flex-direction:column;gap:2px;align-items:flex-end;white-space:nowrap">'
+            f'<span class="num" style="font-weight:600">pay by {e(pay_by.day)} {pay_by:%b}'
+            f'</span><span class="num" style="font-size:12px;color:{MUTED}">{e(days)} '
+            f'day{"" if days == 1 else "s"}</span></span></div>')
 
 
 def day_label(d: date, today: date) -> str:

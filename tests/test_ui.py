@@ -149,3 +149,23 @@ def test_cards_total_row_sums_unbilled_of_dated_cards_only():
     assert "across 1 card<" in ui.cards_total_row([_card(spent_cycle=None)])
     assert "₹0" in ui.cards_total_row([_card(spent_cycle=0.0)])
     assert ui.cards_total_row([]) == "" == ui.cards_total_row([_card(statement_day=None)])
+
+
+def test_best_card_most_days_then_limit_left_skips_full_and_undated():
+    early = _card(card="Early", statement_day=13, due_day=None)   # pay by 31 Dec, 35 days
+    late = _card(card="Late", statement_day=25, due_day=20)     # pay by 20 Jan, 55 days
+    undated = _card(card="Undated", statement_day=None)
+    c, pay_by, days = ui.best_card([undated, early, late], TODAY)
+    assert (c["card"], str(pay_by), days) == ("Late", "2027-01-20", 55)
+    full = {**late, "utilisation": 90.0}  # at the 90% bar: skipped
+    assert ui.best_card([early, full], TODAY)[0]["card"] == "Early"
+    roomy = {**early, "card": "Roomy", "limit": 50000.0}  # same dates, more limit left
+    assert ui.best_card([early, roomy], TODAY)[0]["card"] == "Roomy"
+    assert ui.best_card([full, undated], TODAY) is None
+    assert ui.best_card_row([full, undated], TODAY) == ""
+
+
+def test_best_card_row_shows_date_days_and_escapes():
+    out = ui.best_card_row([_card(statement_day=25, due_day=20)], TODAY)
+    _safe(out)
+    assert "Best card today" in out and "pay by 20 Jan" in out and "55 days" in out
